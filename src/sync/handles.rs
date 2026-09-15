@@ -17,7 +17,7 @@ pub struct Handles<T> {
 impl<T> Handles<T> {
     ///
     /// Returns [Handles] new instance
-    pub fn new(parent: impl Into<String>) -> Self {
+    pub fn new(parent: impl AsRef<str>) -> Self {
         Self {
             dbg: Dbg::new(parent, "Handles"),
             len: AtomicUsize::new(0),
@@ -27,7 +27,7 @@ impl<T> Handles<T> {
     }
     ///
     /// Returns [Handles] new instance
-    pub fn from_vec(parent: impl Into<String>, handles: Vec<impl WaitBox<T> + 'static>) -> Self {
+    pub fn from_vec(parent: impl AsRef<str>, handles: Vec<impl WaitBox<T> + 'static>) -> Self {
         let h: SegQueue<Box<dyn WaitBox<T>>> = SegQueue::new();
         for handle in handles {
             h.push(Box::new(handle));
@@ -40,7 +40,7 @@ impl<T> Handles<T> {
         }
     }
     ///
-    /// 
+    ///
     pub fn push(&self, handle: impl WaitBox<T> + 'static) {
         self.handle.push(Box::new(handle));
         self.len.fetch_add(1, Ordering::SeqCst);

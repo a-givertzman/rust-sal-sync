@@ -23,7 +23,7 @@ pub struct PointRegistry {
     path: PathBuf,
     conf: RegistryConf,
     /// Points pending for insertion
-    pending: Arc<Mutex<(bool, Vec<InsertTask>)>>, 
+    pending: Arc<Mutex<(bool, Vec<InsertTask>)>>,
     scheduler: Option<Scheduler>,
     dbg: Dbg,
 }
@@ -35,8 +35,8 @@ impl PointRegistry {
     ///  - `parent` - the name of the parent object
     ///  - `services` - Services thread safe mutable reference
     ///  - `conf` - path to the file, where point id's will be stored
-    ///  - `conf.api` - API parameters to send Point's to the database 
-    pub fn new(parent: impl Into<String>, conf: RegistryConf, scheduler: Option<Scheduler>) -> Result<Self, Error> {
+    ///  - `conf.api` - API parameters to send Point's to the database
+    pub fn new(parent: impl AsRef<str>, conf: RegistryConf, scheduler: Option<Scheduler>) -> Result<Self, Error> {
         let dbg = Dbg::new(parent, "PointRegistry");
         let path = match conf.point_path() {
             Ok(path) => path,
@@ -107,7 +107,7 @@ impl PointRegistry {
                     // Так как мы под Mutex, никто не сможет "протиснуться" между проверкой и выходом.
                     lock.0 = false;
                     log::debug!("{dbg}.insert | Worker exit");
-                    return; 
+                    return;
                 }
                 // Забираем данные, на их место ставим пустой вектор
                 let mut state = vec![];
@@ -365,7 +365,7 @@ mod tests {
             comment: Default::default(),
         }
     }
-    /// 
+    ///
     /// Тест проверки точности.
     /// - Имитирует спам метриками от разных устройств,
     /// - Ждет завершения фонового воркера и жестко проверяет консистентность IDs в горячем кэше и на диске.
@@ -376,16 +376,16 @@ mod tests {
         let registry_dir = "assets/testing/registry";
         let file_name = "id1.json";
         // Предполагаем, что можно создать RetainConf программно (подставь нужный способ)
-        let conf = RegistryConf::new(Some(registry_dir), Some(PointRegistryConf::new(file_name, None))); 
+        let conf = RegistryConf::new(Some(registry_dir), Some(PointRegistryConf::new(file_name, None)));
         let dbg = Dbg::own("Test");
         let registry = PointRegistry::new(&dbg, conf, None).unwrap();
-        // 2. Имитация нагрузки. 
+        // 2. Имитация нагрузки.
         // Важно: мы шлем данные вперемешку, чтобы проверить правильность сквозной нумерации
         registry.insert("Device_A", vec![make_point("Temp"), make_point("Press")]); // Ожидаем ID: 0, 1
         registry.insert("Device_B", vec![make_point("Speed")]); // Ожидаем ID: 2
         // Повторная вставка существующих + добавление новых
         // Temp уже имеет ID 0, он должен сохраниться. Voltage должен получить ID 3.
-        registry.insert("Device_A", vec![make_point("Temp"), make_point("Voltage")]); 
+        registry.insert("Device_A", vec![make_point("Temp"), make_point("Voltage")]);
         // 3. Ожидание обработки очереди
         // Так как воркер работает в фоне, мы должны дождаться опустошения очереди и снятия флага.
         let mut attempts = 0;
@@ -434,12 +434,12 @@ mod tests {
     #[test]
     fn test_retain_point_id_stress() {
         // Желательно поставить Info или Warn, чтобы логи не замедляли тест
-        DebugSession::new().filter(LogLevel::Info).init(); 
+        DebugSession::new().filter(LogLevel::Info).init();
         let retain_dir = "src/tests/unit/services/retain/retain_point_id";
         let file_name = "id0_stress.json";
         let file_path = Path::new(retain_dir).join(file_name);
         // Очищаем от предыдущих запусков
-        let conf = RegistryConf::new(Some(retain_dir), Some(PointRegistryConf::new(file_name, None))); 
+        let conf = RegistryConf::new(Some(retain_dir), Some(PointRegistryConf::new(file_name, None)));
         let dbg = Dbg::own("StressTest");
         // Оборачиваем в Arc для шаринга между потоками
         let registry = Arc::new(PointRegistry::new(&dbg, conf, None).unwrap());
@@ -451,11 +451,11 @@ mod tests {
             let registry_clone = registry.clone();
             handles.push(thread::spawn(move || {
                 // Симулируем 5 разных девайсов-владельцев
-                let owner = format!("Device_{}", t_idx % 5); 
+                let owner = format!("Device_{}", t_idx % 5);
                 let mut points = vec![];
                 for p_idx in 0..points_per_thread {
                     // Создаем перекрывающиеся имена (один девайс пришлет Point_x_y несколько раз)
-                    let point_name = format!("Point_{}_{}", t_idx % 10, p_idx); 
+                    let point_name = format!("Point_{}_{}", t_idx % 10, p_idx);
                     points.push(make_point(&point_name));
                 }
                 registry_clone.insert(&owner, points);
@@ -498,16 +498,16 @@ mod tests {
         let mut deduplicated_ids = all_ids.clone();
         deduplicated_ids.dedup(); // Удаляет дубликаты
         assert_eq!(
-            all_ids.len(), 
-            deduplicated_ids.len(), 
+            all_ids.len(),
+            deduplicated_ids.len(),
             "КРИТИЧЕСКАЯ ОШИБКА: Найдены дублирующиеся ID!"
         );
         // 5. Проверка №2: Нет ли пропусков (дырок) в нумерации?
         // Если ID раздавались корректно, они должны идти строго: 0, 1, 2, 3...
         for (index, id) in all_ids.into_iter().enumerate() {
             assert_eq!(
-                index, 
-                id, 
+                index,
+                id,
                 "Рассинхрон нумерации! Ожидался ID {}, но встречен {}", index, id
             );
         }

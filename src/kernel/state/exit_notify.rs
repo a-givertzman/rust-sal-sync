@@ -19,7 +19,7 @@ impl ExitNotify {
     ///
     /// Creates new instance of the ExitNotify
     pub fn new(
-        parent: impl Into<String>,
+        parent: impl AsRef<str>,
         exit: Option<Arc<AtomicBool>>,
         exit_pair: Option<Arc<AtomicBool>>,
     ) -> Self {

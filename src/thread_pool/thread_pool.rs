@@ -20,7 +20,7 @@ impl ThreadPool {
     ///
     /// Returns [ThreadPool] new instance
     /// - `capacity` maximum number of threads, by default 64
-    pub fn new(parent: impl Into<String>, capacity: Option<usize>) -> Self {
+    pub fn new(parent: impl AsRef<str>, capacity: Option<usize>) -> Self {
         let dbg = Dbg::new(parent, "ThreadPool");
         let exit = Arc::new(AtomicBool::new(false));
         let (sender, receiver) = kanal::bounded(16_000);
@@ -62,7 +62,7 @@ impl ThreadPool {
     }
     ///
     /// Returns [Scheduler] linked to the current [TreadPool]
-    /// 
+    ///
     /// **Example**
     /// ```ignore
     /// let thread_pool = ThreadPool::new(&dbg, Some(1));
@@ -120,15 +120,15 @@ impl ThreadPool {
     }
     ///
     /// ### Placed a shutdown signal for all workers and gracefully waits for them to finish.
-    /// 
+    ///
     /// Existing sheduled tasks will be processed before workers exit.
-    /// 
+    ///
     /// > **Важно! Опасность дедлока при Graceful Shutdown:**
     /// В ThreadPool очередь задач инициализируется как `kanal::bounded(16_000)`.
     /// Если пользователь закинет 16 000 задач и сразу вызовет `shutdown()` (или объект выйдет из скоупа и сработает Drop),
     /// очередь будет заполнена под завязку. Добавление новой задачи и постановка ее в очередь это блокирующая операция.
     /// Главный поток зависнет ожидая, пока воркеры разгребут очередь и освободят место для сигнала `Shutdown`.
-    /// 
+    ///
     /// > **Dead Lock**: Если задачи в очереди завязаны на ожидании чего-либо от главного потока (который сейчас заблокирован),
     /// произойдет глухой дедлок.
     pub fn shutdown(&self) -> Result<(), Error> {

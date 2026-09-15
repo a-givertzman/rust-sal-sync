@@ -2,7 +2,7 @@ use std::time::Duration;
 use sal_core::{dbg::Dbg, error::Error};
 use crate::services::future::{Future, Sink};
 ///
-/// 
+///
 pub struct ServiceWaiting<T> {
     dbg: Dbg,
     dur: Option<Duration>,
@@ -12,7 +12,7 @@ pub struct ServiceWaiting<T> {
 //
 //
 impl<T: Clone + Send + 'static> ServiceWaiting<T> {
-    pub fn new(parent: impl Into<String>, dur: Option<Duration>,) -> Self {
+    pub fn new(parent: impl AsRef<str>, dur: Option<Duration>,) -> Self {
         let (future, sink) = Future::new();
         Self {
             dbg: Dbg::new(parent, "ServiceWaiting"),
@@ -22,7 +22,7 @@ impl<T: Clone + Send + 'static> ServiceWaiting<T> {
         }
     }
     ///
-    /// Returns 
+    /// Returns
     pub fn release(&self) -> Sink<T> {
         self.sink.clone()
     }

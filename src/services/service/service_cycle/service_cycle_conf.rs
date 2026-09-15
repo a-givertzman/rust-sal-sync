@@ -7,14 +7,14 @@ use crate::services::conf::{ConfDuration, ConfTree, ConfTreeGet};
 
 ///
 /// ### ServiceCicle config
-/// 
+///
 /// - Default config (log-level by default is Error)
 /// ```yaml
 ///     cycle: 10 ms
 /// ```
-/// 
+///
 /// - Config with log level
-///     -`log-level`: 
+///     -`log-level`:
 ///         - `None` - Silent mode. No logging for any exceeded intervals.
 ///         - `Error` - Logs critical exceedances ≥ 25 % of the cycle interval.
 ///         - `Warn` - Logs exceedances ≥ 10 % of the cycle interval.
@@ -32,7 +32,7 @@ pub struct ServiceCycleConf {
 impl ServiceCycleConf {
     ///
     /// Returns ServiceCycleConf from `ConfTree`
-    pub fn new(parent: impl Into<String>, conf: &ConfTree) -> Self {
+    pub fn new(parent: impl AsRef<str>, conf: &ConfTree) -> Self {
         let dbg = Dbg::new(parent, "ServiceCycleConf");
         let (interval, log_level) = match conf.is_mapping() {
             true => {
