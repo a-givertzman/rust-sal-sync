@@ -4,7 +4,7 @@ use sal_core::{dbg::Dbg, error::Error};
 use crate::{
     services::{conf::{ConfTree, ServicesConf}, entity::{Name, Object, Point}, MultiQueue, MultiQueueConf, Service, Services}, sync::{channel::RecvTimeoutError, Handles, RwLock}, tests::unit::services::multi_queue::mock_send_service::MockSendService, thread_pool::ThreadPool
 };
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use testing::{
     entities::test_value::Value,
     stuff::{random_test_values::RandomTestValues, max_test_duration::TestDuration},
@@ -32,7 +32,7 @@ fn init_each() -> () {}
 ///     - each receiver must receive events: iterations * sender_count
 #[test]
 fn subscribe_broadcast() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!();

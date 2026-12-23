@@ -4,7 +4,7 @@ mod multi_queue {
     use log::debug;
     use std::{sync::{Arc, Once}, time::{Duration, Instant}};
     use testing::{entities::test_value::Value, stuff::{max_test_duration::TestDuration, random_test_values::RandomTestValues}};
-    use debugging::session::debug_session::{DebugSession, LogLevel};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::{
         services::{
             conf::{ConfTree, ServicesConf}, MultiQueue, MultiQueueConf,
@@ -31,7 +31,7 @@ mod multi_queue {
     /// - action: read-write
     #[test]
     fn read_write() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         println!();

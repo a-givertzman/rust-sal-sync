@@ -1,6 +1,6 @@
 use std::{str::FromStr, time::Duration};
 
-use debugging::session::debug_session::LogLevel;
+use debugging::session::LogLevel;
 use sal_core::{dbg::Dbg, error::Error};
 
 use crate::services::conf::{ConfDuration, ConfTree, ConfTreeGet};

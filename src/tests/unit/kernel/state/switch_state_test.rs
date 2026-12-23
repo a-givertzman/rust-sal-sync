@@ -2,7 +2,7 @@
 
 mod tests {
     use std::sync::Once;
-    use debugging::session::debug_session::{Backtrace, DebugSession, LogLevel};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::kernel::state::{Switch, SwitchCondition, SwitchState};
     ///
     ///
@@ -84,7 +84,7 @@ mod tests {
     ///
     #[test]
     fn test_single() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         log::info!("test_single");
@@ -134,7 +134,7 @@ mod tests {
     ///
     #[test]
     fn test_start_step_back() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         log::info!("test_start_step_back");
@@ -179,7 +179,7 @@ mod tests {
     ///
     #[test]
     fn test_stot_step_back() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         log::info!("test_stot_step_back");

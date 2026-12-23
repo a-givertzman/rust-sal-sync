@@ -9,7 +9,7 @@ env_logger = "^0.11"
 
 sal-core = { git = "https://github.com/a-givertzman/rust-sal-core.git", tag = "0.1.0" }
 testing = { git = "https://github.com/a-givertzman/rust-testing.git", tag = "0.1.2" }
-debugging = { git = "https://github.com/a-givertzman/rust-debuging.git", tag = "0.1.0" }
+debugging = { git = "https://github.com/a-givertzman/rust-debuging.git", tag = "0.1.1" }
 api-tools = { git = "https://github.com/a-givertzman/rust-api-tools.git", tag = "0.2.3" }
 
 #
@@ -27,13 +27,13 @@ indexmap = "^2.12"
 
 regex = "^1.12"
 
-rand = "^0.9"
+rand = "^0.10"
 
 lexical = "~7.0"
 #
 # Working with enums and strings
-strum = "^0.27"
-strum_macros = "^0.27"
+strum = "^0.28"
+strum_macros = "^0.28"
 concat-in-place = "^1.1"
 concat-string = "^1.0"
 #
@@ -43,6 +43,6 @@ crossbeam = "^0.8"
 crossbeam-skiplist = "^0.1"
 coco = "^0.3"
 dashmap = "^6.1"
-parking_lot = "^0.12"
+parking_lot = "^0.13"
 arc-swap = "^1.8"
 oneshot = { version = "^0.2", features = ["std"] }

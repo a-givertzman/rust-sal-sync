@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering::SeqCst;
 use std::thread;
 
-use rand::Rng;
+use rand::RngExt;
 
 use crate::sync::Stack;
 

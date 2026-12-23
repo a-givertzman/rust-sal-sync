@@ -2,7 +2,7 @@
 
 mod point_config {
     use std::{sync::Once, time::Duration};
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use log::debug;
     use serde_json::json;
     use testing::stuff::max_test_duration::TestDuration;
@@ -25,7 +25,7 @@ mod point_config {
     ///
     #[test]
     fn serialize() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -157,7 +157,7 @@ mod point_config {
     ///
     #[test]
     fn deserialize_yaml() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -250,7 +250,7 @@ mod point_config {
     ///
     #[test]
     fn deserialize_json() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();

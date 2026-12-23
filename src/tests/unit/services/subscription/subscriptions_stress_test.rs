@@ -2,10 +2,10 @@ use std::sync::{Arc, Barrier};
 #[cfg(test)]
 
 use std::{sync::Once, time::Duration};
-use rand::Rng;
+use rand::RngExt;
 use sal_core::dbg::Dbg;
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+use debugging::session::{DebugSession, LogLevel};
 
 use crate::{services::{Subscriptions, entity::Point}, sync::channel};
 ///
@@ -26,7 +26,7 @@ fn init_each() -> () {}
 /// Testing such functionality / behavior
 #[test]
 fn subscriptions_stress_test() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("Subscriptions-stress-test");

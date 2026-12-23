@@ -1,6 +1,6 @@
 #[cfg(test)]
 use std::{sync::Once, str::FromStr};
-use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+use debugging::session::{DebugSession, LogLevel};
 use crate::services::conf::{ConfKeywd, ConfKind};
 ///
 ///
@@ -20,7 +20,7 @@ fn init_each() -> () {}
 ///
 #[test]
 fn from_str() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     log::debug!("from_str");
@@ -53,7 +53,7 @@ fn from_str() {
 
 // #[test]
 // fn test_create_invalid() {
-//     DebugSession::new().filter(LogLevel::Info).init();
+//     DebugSession::new().filter(LogLevel::Info).init().unwrap();
 //     init_once();
 //     init_each();
 //     info!("test_create_invalid");

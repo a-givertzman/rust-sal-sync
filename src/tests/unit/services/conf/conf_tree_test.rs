@@ -2,7 +2,7 @@
 use std::sync::Once;
 use indexmap::IndexMap;
 use testing::entities::test_value::Value;
-use debugging ::session::debug_session::{Backtrace, DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::services::conf::{ConfTree, ConfTreeGet};
 ///
 ///
@@ -37,7 +37,7 @@ impl Node {
 /// Testing [ConfTree] valid configuration
 #[test]
 fn valid() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     log::info!("test_config_tree_valid");
@@ -198,7 +198,7 @@ fn inputs(conf_tree: &ConfTree) -> Node {
 /// Testing [ConfTree].as...()
 #[test]
 fn as_type() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     log::info!("ConfigTree-as...");
@@ -261,7 +261,7 @@ fn as_type() {
 /// Testing [ConfTree].nodes()
 #[test]
 fn nodes() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     log::info!("ConfigTree-nodes");

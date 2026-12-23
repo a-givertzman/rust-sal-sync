@@ -3,7 +3,7 @@
 use strum::IntoEnumIterator;
 use std::{sync::Once, time::Duration};
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+use debugging::session::{DebugSession, LogLevel};
 use crate::services::conf::DiagKeywd;
 ///
 ///
@@ -23,7 +23,7 @@ fn init_each() -> () {}
 /// Testing from_str
 #[test]
 fn variants() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!();
@@ -45,7 +45,7 @@ fn variants() {
 /// Testing from_str
 #[test]
 fn from_str() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!();

@@ -4,7 +4,7 @@ use log::debug;
 use sal_core::{dbg::Dbg, error::Error};
 use std::{sync::Once, time::Duration};
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+use debugging::session::{DebugSession, LogLevel};
 use crate::{services::{Service, entity::{Name, Object}}, sync::channel};
 ///
 ///
@@ -24,7 +24,7 @@ fn init_each() -> () {}
 /// Testing trait Service
 #[test]
 fn basic() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("basic");
@@ -53,7 +53,7 @@ fn basic() {
 #[test]
 #[should_panic]
 fn get_link() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("get_link");
@@ -69,7 +69,7 @@ fn get_link() {
 #[test]
 #[should_panic]
 fn subscribe() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("subscribe");
@@ -85,7 +85,7 @@ fn subscribe() {
 #[test]
 #[should_panic]
 fn extend_subscription() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("extend_subscription");
@@ -102,7 +102,7 @@ fn extend_subscription() {
 #[test]
 #[should_panic]
 fn unsubscribe() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("unsubscribe");
@@ -119,7 +119,7 @@ fn unsubscribe() {
 #[test]
 #[should_panic]
 fn gi() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("gi");

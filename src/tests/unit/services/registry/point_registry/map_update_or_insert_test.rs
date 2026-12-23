@@ -3,7 +3,7 @@
 use indexmap::IndexMap;
 use std::{collections::HashMap, sync::Once, time::Duration};
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 ///
 ///
 static INIT: Once = Once::new();
@@ -22,7 +22,7 @@ fn init_each() -> () {}
 /// Testing such functionality / behavior
 #[test]
 fn test() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!();

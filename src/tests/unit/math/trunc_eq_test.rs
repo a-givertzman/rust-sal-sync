@@ -1,7 +1,7 @@
 #[cfg(test)]
 
 use std::sync::Once;
-use debugging::session::debug_session::{Backtrace, DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::math::AproxEq;
 ///
 ///
@@ -21,7 +21,7 @@ fn init_each() -> () {}
 ///
 #[test]
 fn tranc_eq_f32() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     log::info!("test_f32");
@@ -47,7 +47,7 @@ fn tranc_eq_f32() {
 
 #[test]
 fn trunc_eq_f64() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     log::info!("test_f64");

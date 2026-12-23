@@ -347,7 +347,7 @@ struct InsertTask {
 /// Базовое тестирование
 #[cfg(test)]
 mod tests {
-    use debugging::session::debug_session::{DebugSession, LogLevel};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::services::point_registry::PointRegistryConf;
     use super::*;
     use std::{fs, thread, time::Duration};
@@ -371,7 +371,7 @@ mod tests {
     /// - Ждет завершения фонового воркера и жестко проверяет консистентность IDs в горячем кэше и на диске.
     #[test]
     fn test_retain_point_id_accuracy() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         // 1. Подготовка чистого окружения
         let registry_dir = "assets/testing/registry";
         let file_name = "id1.json";
@@ -434,7 +434,7 @@ mod tests {
     #[test]
     fn test_retain_point_id_stress() {
         // Желательно поставить Info или Warn, чтобы логи не замедляли тест
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         let retain_dir = "src/tests/unit/services/retain/retain_point_id";
         let file_name = "id0_stress.json";
         let file_path = Path::new(retain_dir).join(file_name);

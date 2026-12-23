@@ -2,10 +2,10 @@
 
 mod future {
     use log::debug;
-    use rand::Rng;
+    use rand::RngExt;
     use std::{sync::Once, thread::{self}, time::{Duration, Instant}};
     use testing::stuff::{max_test_duration::TestDuration};
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::{services::future::Future, sync::Wait};
     ///
     ///
@@ -25,7 +25,7 @@ mod future {
     /// Testing Future.then
     #[test]
     fn then() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();

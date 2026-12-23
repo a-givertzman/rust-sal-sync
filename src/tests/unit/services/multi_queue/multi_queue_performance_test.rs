@@ -2,7 +2,7 @@
 
 use std::{sync::{Arc, Once}, thread, time::{Duration, Instant}};
 use testing::{entities::test_value::Value, stuff::{max_test_duration::TestDuration, random_test_values::RandomTestValues}};
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::{services::{conf::{ConfTree, ServicesConf}, entity::{Name, Object}, MultiQueue, MultiQueueConf, Service, Services}, tests::unit::services::multi_queue::{mock_recv_service::MockRecvService, mock_send_service::MockSendService}, thread_pool::ThreadPool};
 ///
 ///
@@ -26,7 +26,7 @@ const ITERATIONS: usize = 1_000_000;
 #[ignore = "MultiQueue Performance test"]
 #[test]
 fn performance() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!();
@@ -144,7 +144,7 @@ fn performance() {
 #[ignore = "Performance test"]
 #[test]
 fn match_performance() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!();

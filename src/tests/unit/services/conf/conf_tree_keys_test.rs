@@ -1,6 +1,6 @@
 #[cfg(test)]
 use std::sync::Once;
-use debugging ::session::debug_session::{Backtrace, DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::services::conf::ConfTree;
 ///
 ///
@@ -20,7 +20,7 @@ fn init_each() -> () {}
 /// Testing [ConfTree].keys() method
 #[test]
 fn keys() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     log::info!("test_config_tree_keys");

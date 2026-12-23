@@ -1,6 +1,6 @@
 #[cfg(test)]
 use std::{sync::Once, str::FromStr};
-use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+use debugging::session::{DebugSession, LogLevel};
 use serde_json::json;
 use crate::services::{conf::{ConfDuration, ConfDurationUnit}, task::functions::FnConfKeywd};
 ///
@@ -21,7 +21,7 @@ fn init_each() -> () {}
 ///
 #[test]
 fn test_create_valid() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!("test_create_valid");
@@ -51,7 +51,7 @@ fn test_create_valid() {
 ///
 #[test]
 fn test_deserialize_valid() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!("test_deserialize_valid");
@@ -81,7 +81,7 @@ fn test_deserialize_valid() {
 
 #[test]
 fn test_create_invalid() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     log::info!("test_create_invalid");

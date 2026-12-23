@@ -3,7 +3,7 @@
 mod services_points {
     use std::{env, sync::{Arc, Once, RwLock}, time::Duration};
     use testing::stuff::{max_test_duration::TestDuration};
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
 
     use crate::services::entity::Name;
     ///
@@ -24,7 +24,7 @@ mod services_points {
     /// Testing Services::points()
     #[test]
     fn services_points() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         let self_id = "test Services.points";

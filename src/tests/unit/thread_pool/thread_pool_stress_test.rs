@@ -2,7 +2,7 @@
 use std::{sync::{atomic::{AtomicUsize, Ordering}, Arc, Once}, time::{Duration, Instant}};
 use sal_core::dbg::Dbg;
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::thread_pool::ThreadPool;
 ///
 ///
@@ -30,7 +30,7 @@ fn init_each() -> () {}
 /// 5. Тест должен проходить быстро, доказывая отсутствие бутылочных горлышек в канале.#[test]
 #[test]
 fn test_heavy_concurrent_load() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-heavy_concurrent_load");
@@ -79,7 +79,7 @@ fn test_heavy_concurrent_load() {
 ///    и не вызывает панику при попытке записи в закрытый канал.#[test]
 #[test]
 fn test_scheduler_spawn_after_shutdown() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-scheduler_spawn_after_shutdown");
@@ -108,7 +108,7 @@ fn test_scheduler_spawn_after_shutdown() {
 ///    вместимость (64), а не запаниковал при делении на ноль или создании 0 воркеров.#[test]
 #[test]
 fn test_zero_capacity_fallback() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-zero_capacity_fallback");
@@ -133,7 +133,7 @@ fn test_zero_capacity_fallback() {
 ///    погрешностью на оверхед), а не 400 мс.#[test]
 #[test]
 fn test_parallel_execution() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-parallel_execution");

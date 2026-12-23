@@ -3,7 +3,7 @@
 use std::{sync::{atomic::{AtomicUsize, Ordering}, Arc, Once}, time::{Duration, Instant}};
 use sal_core::dbg::Dbg;
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::{sync::Handles, thread_pool::ThreadPool};
 ///
 ///
@@ -23,7 +23,7 @@ fn init_each() -> () {}
 /// Testing spawn with capacity = 1
 #[test]
 fn single_capacity() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-single_capacity");
@@ -58,7 +58,7 @@ fn single_capacity() {
 /// Testing spawn with capacity = jobs + 30 %
 #[test]
 fn spawn() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-spawn");
@@ -101,7 +101,7 @@ fn spawn() {
 /// 4. Убеждаемся, что результат совпадает с ожидаемым, а пул остался жив.#[test]
 #[test]
 fn test_spawn_and_join_success() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-spawn_and_join_success");
@@ -129,7 +129,7 @@ fn test_spawn_and_join_success() {
 ///    исправно работать, а воркеры не "утекли".#[test]
 #[test]
 fn test_worker_panic_isolation() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-worker_panic_isolation");
@@ -162,7 +162,7 @@ fn test_worker_panic_isolation() {
 ///    а задача встала в очередь и выполнилась позже.#[test]
 #[test]
 fn test_dynamic_scaling_up_to_capacity() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-dynamic_scaling");
@@ -199,7 +199,7 @@ fn test_dynamic_scaling_up_to_capacity() {
 ///    каналы корректно закрылись, а список `workers` стал пустым без зависаний (deadlocks).
 #[test]
 fn test_graceful_shutdown() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("ThreadPool-test-graceful_shutdown");

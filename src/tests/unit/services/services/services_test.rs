@@ -3,7 +3,7 @@
 use std::{env, sync::{atomic::{AtomicBool, Ordering}, Arc, Once}, time::{Duration, Instant}};
 use sal_core::dbg::Dbg;
 use testing::stuff::{max_test_duration::TestDuration};
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::{services::{conf::{ConfTree, ServicesConf}, entity::{Name, Object}, Service, Services}, sync::Handles, thread_pool::{Scheduler, ThreadPool}};
 ///
 ///
@@ -23,7 +23,7 @@ fn init_each() -> () {}
 /// Testing `Services` on `std::thread`
 #[test]
 fn services_thread() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("test-Services-thread");
@@ -60,7 +60,7 @@ fn services_thread() {
 /// Testing `Services` on `ThreadPool`
 #[test]
 fn services_scheduler() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("test-Services-scheduler");
@@ -98,7 +98,7 @@ fn services_scheduler() {
 /// Testing `Services.all` insertion order
 #[test]
 fn services_all() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("Services-all");

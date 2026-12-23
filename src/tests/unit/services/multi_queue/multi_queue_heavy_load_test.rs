@@ -1,4 +1,4 @@
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 #[cfg(test)]
 use sal_core::dbg::Dbg;
 
@@ -46,7 +46,7 @@ fn setup_multiqueue(dbg: &Dbg) -> Arc<MultiQueue> {
 /// - показывает производительность (mcs per event)
 #[test]
 fn heavy_load() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     let dbg = Dbg::own("MultiQueue-heavy_load");
     let mq = setup_multiqueue(&dbg);
     mq.run().unwrap();
@@ -214,7 +214,7 @@ fn heavy_load() {
 /// - Делает все эти манипуляции одновременно что бы был реальный стресс-тест
 #[test]
 fn heavy_load_events() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     let dbg = Dbg::own("MultiQueue-heavy_load_events");
     let mq = setup_multiqueue(&dbg);
     mq.run().unwrap();

@@ -4,7 +4,7 @@ mod kanal_channel {
     use std::{sync::Once, time::{Duration, Instant}};
     use sal_core::dbg::Dbg;
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::sync::channel;
     ///
     ///
@@ -24,7 +24,7 @@ mod kanal_channel {
     /// Testing such functionality / behavior
     #[test]
     fn iter() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         let dbg = Dbg::own("kanal_channel::iter");

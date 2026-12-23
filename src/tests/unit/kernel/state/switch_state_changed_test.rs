@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use std::sync::Once;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::kernel::state::{SwitchState, Switch, SwitchCondition, SwitchStateChanged};
     ///
     ///
@@ -49,7 +49,7 @@ mod tests {
     ///
     #[test]
     fn test_state() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         println!();
         println!("test SwitchState");
@@ -77,7 +77,7 @@ mod tests {
     /// 
     #[test]
     fn test_state_empty_steps() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         println!();
         println!("test SwitchState empty steps");

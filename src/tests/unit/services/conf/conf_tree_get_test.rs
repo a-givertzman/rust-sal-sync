@@ -2,7 +2,7 @@
 use std::sync::Once;
 use indexmap::IndexMap;
 use testing::entities::test_value::Value;
-use debugging ::session::debug_session::{Backtrace, DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::services::conf::{ConfTree, ConfTreeGet};
 ///
 ///
@@ -57,7 +57,7 @@ impl Kind {
 ///
 #[test]
 fn valid() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     log::info!("conf_tree_get");

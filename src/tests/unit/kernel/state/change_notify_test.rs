@@ -2,7 +2,7 @@ use std::sync::Arc;
 #[cfg(test)]
 
 use std::{cell::RefCell, rc::Rc, sync::Once};
-use debugging::session::debug_session::{Backtrace, DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use sal_core::dbg::Dbg;
 use crate::{kernel::state::ChangeNotify, sync::RwLock};
 ///
@@ -34,7 +34,7 @@ fn init_each() -> () {}
 ///
 #[test]
 fn add() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("change_notify.add");
@@ -70,7 +70,7 @@ fn add() {
 ///
 #[test]
 fn builder() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("change_notify.add");
@@ -105,7 +105,7 @@ fn builder() {
 ///
 #[test]
 fn builder_lazy() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("change_notify.add");

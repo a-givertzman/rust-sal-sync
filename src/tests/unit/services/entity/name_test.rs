@@ -2,7 +2,7 @@
 
 mod name {
     use std::{sync::Once, time::Duration};
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use log::debug;
     use testing::stuff::max_test_duration::TestDuration;
 
@@ -25,7 +25,7 @@ mod name {
     ///
     #[test]
     fn join() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -61,7 +61,7 @@ mod name {
     ///
     #[test]
     fn into_string() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();

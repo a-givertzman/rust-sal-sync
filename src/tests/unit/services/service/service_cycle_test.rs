@@ -1,8 +1,8 @@
 #[cfg(test)]
 use log::{info, warn, debug};
 use std::{sync::Once, time::{Duration, Instant}};
-use rand::Rng;
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use rand::RngExt;
+use debugging::session::{DebugSession, LogLevel};
 use crate::{
     math::AproxEq, services::ServiceCycle
 };
@@ -24,7 +24,7 @@ fn init_each() -> () {}
 ///
 #[test]
 fn basic() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     println!();

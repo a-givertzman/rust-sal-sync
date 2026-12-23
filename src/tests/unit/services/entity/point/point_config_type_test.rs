@@ -1,7 +1,7 @@
 #[cfg(test)]
 
 use std::{sync::Once, time::Duration};
-use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+use debugging::session::{DebugSession, LogLevel};
 use log::debug;
 use testing::stuff::max_test_duration::TestDuration;
 use crate::services::entity::PointType;
@@ -23,7 +23,7 @@ fn init_each() -> () {}
 /// Testing PointType::serialize
 #[test]
 fn serialize() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     println!();
@@ -55,7 +55,7 @@ fn serialize() {
 /// Testing PointType::deserialize_yaml
 #[test]
 fn deserialize_yaml() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     println!();
@@ -88,7 +88,7 @@ fn deserialize_yaml() {
 /// Testing PointType::deserialize_json
 #[test]
 fn deserialize_json() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     println!();
@@ -121,7 +121,7 @@ fn deserialize_json() {
 /// Testing PointType::to_string
 #[test]
 fn to_string() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     println!();

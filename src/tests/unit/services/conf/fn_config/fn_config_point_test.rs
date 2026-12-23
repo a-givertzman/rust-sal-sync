@@ -3,7 +3,7 @@
 mod tests {
     use std::sync::Once;
     use indexmap::IndexMap;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::services::{entity::{Name, PointConf, PointConfHistory, PointType}, task::functions::{FnConfKind, FnConfOptions, FnConfPointType, FnConfig, FnPointConf}};
     ///
     ///
@@ -23,7 +23,7 @@ mod tests {
     ///
     #[test]
     fn test_fn_config_point() {
-        DebugSession::new().filter(LogLevel::Info).init();
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         let self_id = "test FnConfig | point";

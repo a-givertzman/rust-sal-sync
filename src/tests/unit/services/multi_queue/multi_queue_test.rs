@@ -4,7 +4,7 @@ mod multi_queue {
     use log::debug;
     use std::{sync::{Arc, Once}, time::{Duration, Instant}};
     use testing::{entities::test_value::Value, stuff::{max_test_duration::TestDuration, random_test_values::RandomTestValues}};
-    use debugging::session::debug_session::{DebugSession, LogLevel};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::{
         services::{
             conf::{ConfTree, ServicesConf}, entity::Object, task::functions::AtomicReset, MultiQueue, MultiQueueConf, Service, Services
@@ -29,7 +29,7 @@ mod multi_queue {
     /// Test [MultiQueue] on `std::thread`
     #[test]
     fn run_thread() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         let dbg = "multi_queue_thread_test";
@@ -150,7 +150,7 @@ mod multi_queue {
     /// Test [MultiQueue] on `Scheduler`
     #[test]
     fn run_scheduler() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         let dbg = "multi_queue_scheduler_test";

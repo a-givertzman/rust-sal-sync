@@ -3,7 +3,7 @@
 use std::{sync::Once, time::{Duration, Instant}};
 use sal_core::dbg::Dbg;
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+use debugging::session::{DebugSession, LogLevel};
 ///
 ///
 static INIT: Once = Once::new();
@@ -22,7 +22,7 @@ fn init_each() -> () {}
 /// Testing such functionality / behavior
 #[test]
 fn method() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     init_once();
     init_each();
     let dbg = Dbg::own("subject_method");

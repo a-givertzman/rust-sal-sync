@@ -4,7 +4,7 @@ mod subscription_criteria {
     use concat_string::concat_string;
     use std::{sync::Once, time::{Duration, Instant}};
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::services::{entity::Cot, SubscriptionCriteria};
     ///
     ///
@@ -24,7 +24,7 @@ mod subscription_criteria {
     /// Testing SubscriptionCriteria::destination() functionality / behavior
     #[test]
     fn destination() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -196,7 +196,7 @@ mod subscription_criteria {
     #[test]
     #[ignore = "Performance test"]
     fn performance() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();

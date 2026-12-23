@@ -3,7 +3,7 @@
 mod conf_subscribe {
     use std::{collections::HashMap, sync::Once, time::Duration};
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::services::{
         entity::{Cot, Name, PointConf},
         SubscriptionCriteria,ConfSubscribe,
@@ -26,7 +26,7 @@ mod conf_subscribe {
     ///
     #[test]
     fn new() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();

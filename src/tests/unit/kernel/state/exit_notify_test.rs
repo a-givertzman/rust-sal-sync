@@ -1,7 +1,7 @@
 use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
 
 #[cfg(test)]
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use sal_core::dbg::Dbg;
 
 use crate::kernel::state::ExitNotify;
@@ -10,7 +10,7 @@ use crate::kernel::state::ExitNotify;
 /// 
 #[test]
 fn test_default_state() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     let dbg = Dbg::own("ExitNotify.test_default_state");
     log::info!("{}", dbg);
     let notify = ExitNotify::new(&dbg, None, None);
@@ -21,7 +21,7 @@ fn test_default_state() {
 /// 
 #[test]
 fn test_local_exit_only() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     let dbg = Dbg::own("ExitNotify.test_local_exit_only");
     log::info!("{}", dbg);
     let notify = ExitNotify::new(&dbg, None, None);
@@ -34,7 +34,7 @@ fn test_local_exit_only() {
 /// 
 #[test]
 fn test_signals_propagation() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     let dbg = Dbg::own("ExitNotify.test_signals_propagation");
     log::info!("{}", dbg);
     let parent_flag = Arc::new(AtomicBool::new(false));
@@ -57,7 +57,7 @@ fn test_signals_propagation() {
 /// 
 #[test]
 fn test_exit_all_affects_only_local_and_pair() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     let dbg = Dbg::own("ExitNotify.test_exit_all_affects_only_local_and_pair");
     log::info!("{}", dbg);
     let parent_flag = Arc::new(AtomicBool::new(false));
@@ -78,7 +78,7 @@ fn test_exit_all_affects_only_local_and_pair() {
 /// 
 #[test]
 fn test_multithreaded_stress() {
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     let dbg = Dbg::own("ExitNotify.test_multithreaded_stress");
     log::info!("{}", dbg);
     // Создаем внешние флаги для родителя и партнера

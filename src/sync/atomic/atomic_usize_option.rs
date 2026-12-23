@@ -61,12 +61,12 @@ impl Default for AtomicUsizeOption {
 /// Testing [AtomicUsizeOption]
 #[test]
 fn new() {
-    use debugging::session::debug_session::{Backtrace, DebugSession, LogLevel};
+    use debugging::session::{DebugSession, LogLevel};
     use sal_core::dbg::Dbg;
     use testing::stuff::max_test_duration::TestDuration;
     use std::{sync::Arc, time::{Duration, Instant}};
 
-    DebugSession::new().filter(LogLevel::Debug).init();
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
     std::thread::sleep(Duration::from_millis(100));
     let dbg = Dbg::own("AtomicUsizeOption-test");
     log::debug!("\n{}", dbg);

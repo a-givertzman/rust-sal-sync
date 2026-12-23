@@ -4,7 +4,7 @@ mod scheduler {
     use std::{sync::{atomic::{AtomicUsize, Ordering}, Arc, Once}, time::{Duration, Instant}};
     use sal_core::dbg::Dbg;
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::{sync::Handles, thread_pool::ThreadPool};
     ///
     ///
@@ -24,7 +24,7 @@ mod scheduler {
     /// Testing spawn with capacity = 1
     #[test]
     fn single_capacity() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         let dbg = Dbg::own("Scheduler-test-single_capacity");
@@ -59,7 +59,7 @@ mod scheduler {
     /// Testing spawn with capacity = jobs + 30 %
     #[test]
     fn spawn() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         let dbg = Dbg::own("Scheduler-test-spawn");

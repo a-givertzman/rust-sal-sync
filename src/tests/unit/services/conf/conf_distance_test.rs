@@ -4,7 +4,7 @@ use std::str::FromStr;
 use std::{sync::Once, time::Duration};
 use sal_core::dbg::Dbg;
 use testing::stuff::max_test_duration::TestDuration;
-use debugging::session::debug_session::{DebugSession, LogLevel};
+use debugging::session::{DebugSession, LogLevel};
 use crate::services::{conf::{ConfDistance, ConfDistanceUnit}};
 
 ///
@@ -25,7 +25,7 @@ fn init_each() -> () {}
 /// Testing ConfDistance
 #[test]
 fn from_str() {
-    DebugSession::new().filter(LogLevel::Info).init();
+    DebugSession::new().filter(LogLevel::Info).init().unwrap();
     init_once();
     init_each();
     log::debug!("");

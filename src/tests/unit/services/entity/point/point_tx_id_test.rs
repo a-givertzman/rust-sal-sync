@@ -4,7 +4,7 @@ mod point_tx_id {
     use log::debug;
     use std::{sync::Once, time::Duration};
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::services::entity::PointTxId;
     ///
     ///
@@ -24,7 +24,7 @@ mod point_tx_id {
     /// Testing Bool::add
     #[test]
     fn test_add() {
-        DebugSession::new().filter(LogLevel::Debug).init();
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
