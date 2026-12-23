@@ -4,7 +4,7 @@ mod scheduler {
     use std::{sync::{atomic::{AtomicUsize, Ordering}, Arc, Once}, time::{Duration, Instant}};
     use sal_core::dbg::Dbg;
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::{sync::Handles, thread_pool::ThreadPool};
     ///
     ///
@@ -24,12 +24,12 @@ mod scheduler {
     /// Testing spawn with capacity = 1
     #[test]
     fn single_capacity() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
-        let dbg = Dbg::own("single_capacity");
+        let dbg = Dbg::own("Scheduler-test-single_capacity");
         log::debug!("\n{}", dbg);
-        let test_duration = TestDuration::new(&dbg, Duration::from_secs(1));
+        let test_duration = TestDuration::new(&dbg, Duration::from_secs(60));
         test_duration.run().unwrap();
         let threads = 10;
         let thread_pool = ThreadPool::new(&dbg, Some(1));
@@ -44,7 +44,6 @@ mod scheduler {
                 log::debug!("{dbg_}", );
                 std::thread::sleep(Duration::from_millis(load));
                 result.fetch_add(1, Ordering::SeqCst);
-                Ok(())
             }).unwrap();
         }
         std::thread::sleep(Duration::from_millis(load * (threads + 1)));
@@ -60,12 +59,12 @@ mod scheduler {
     /// Testing spawn with capacity = jobs + 30 %
     #[test]
     fn spawn() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
-        let dbg = Dbg::own("spawn");
+        let dbg = Dbg::own("Scheduler-test-spawn");
         log::debug!("\n{}", dbg);
-        let test_duration = TestDuration::new(&dbg, Duration::from_secs(10));
+        let test_duration = TestDuration::new(&dbg, Duration::from_secs(60));
         test_duration.run().unwrap();
         let threads = 100;
         let thread_pool = ThreadPool::new(&dbg, Some(threads + threads / 3));
@@ -80,7 +79,6 @@ mod scheduler {
                 log::debug!("{dbg_}", );
                 std::thread::sleep(Duration::from_secs(1));
                 result.fetch_add(1, Ordering::SeqCst);
-                Ok(())
             }).unwrap();
             handles.push(handle);
         }

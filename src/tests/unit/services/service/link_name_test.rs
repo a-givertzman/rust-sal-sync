@@ -3,7 +3,7 @@
 mod link_name {
     use std::{str::FromStr, sync::Once, time::Duration};
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::services::LinkName;
     ///
     ///
@@ -23,7 +23,7 @@ mod link_name {
     /// Testing QueueName.split
     #[test]
     fn split() {
-        DebugSession::init(LogLevel::Info, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -70,7 +70,7 @@ mod link_name {
     /// Testing QueueName.service
     #[test]
     fn service() {
-        DebugSession::init(LogLevel::Info, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -106,7 +106,7 @@ mod link_name {
     /// Testing QueueName.queue
     #[test]
     fn queue() {
-        DebugSession::init(LogLevel::Info, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         println!();

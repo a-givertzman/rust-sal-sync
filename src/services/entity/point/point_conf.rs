@@ -5,15 +5,13 @@ use crate::services::{
     // conf::ConfTree,
     // fn_::fn_conf_keywd::FnConfKeywd,
     conf::ConfTree, entity::{
-        Name,
-        point::{
-            point_config_address::PointConfigAddress, 
-            point_config_filters::PointConfigFilter, 
-            point_config_type::PointConfigType, 
-        },
+        Name, PointType, point::{
+            point_conf_address::PointConfAddress, 
+            point_conf_filters::PointConfFilter, 
+        }
     }, task::functions::FnConfKeywd
 };
-use super::point_config_history::PointConfigHistory;
+use super::point_conf_history::PointConfHistory;
 ///
 /// The configuration of the Point
 ///  - id - unique identificator for database;
@@ -30,23 +28,23 @@ use super::point_config_history::PointConfigHistory;
 ///  - filters - threshold filters
 ///  - comment - description text
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct PointConfig {
+pub struct PointConf {
     #[serde(skip)]
     pub id: usize,
     #[serde(skip)]
     pub name: String,
     #[serde(rename = "type")]
     #[serde(alias = "type", alias = "Type")]
-    pub type_: PointConfigType,
+    pub type_: PointType,
     #[serde(default)]
     #[serde(skip_serializing_if = "is_none")]
-    pub history: PointConfigHistory,
+    pub history: PointConfHistory,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub alarm: Option<u8>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub address: Option<PointConfigAddress>,
+    pub address: Option<PointConfAddress>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub filters: Option<PointConfigFilter>,
+    pub filters: Option<PointConfFilter>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comment: Option<String>,
 }
@@ -57,9 +55,9 @@ fn is_none<T: Default + PartialEq>(t: &T) -> bool {
 }
 //
 // 
-impl PointConfig {
+impl PointConf {
     ///
-    /// creates PointConfig from serde_yaml::Value of following format:
+    /// creates PointConf from serde_yaml::Value of following format:
     /// ```yaml
     /// PointName:
     ///     id: usize               # unique identificator for database
@@ -75,8 +73,8 @@ impl PointConfig {
     ///     comment: Test Point 
     /// ```
     pub fn new(parent: impl Into<String>, conf_tree: &ConfTree) -> Self {
-        trace!("PointConfig.new | confTree: {:?}", conf_tree);
-        let mut pc: PointConfig = serde_yaml::from_value(conf_tree.conf.clone()).unwrap();
+        trace!("PointConf.new | confTree: {:?}", conf_tree);
+        let mut pc: PointConf = serde_yaml::from_value(conf_tree.conf.clone()).unwrap();
         let keyword = FnConfKeywd::from_str(&conf_tree.key);
         let name = match keyword {
             Ok(keyword) => keyword.data(),
@@ -94,9 +92,9 @@ impl PointConfig {
     }    
     ///
     /// Creates config from serde_yaml::Value of following format:
-    pub fn from_yaml(parent_name: &Name, value: &serde_yaml::Value) -> Self {
-        trace!("PointConfig.from_yaml | value: {:?}", value);
-        Self::new(parent_name, &ConfTree::new_root(value.clone()).next().unwrap())
+    pub fn from_yaml(parent: impl Into<String>, value: &serde_yaml::Value) -> Self {
+        trace!("PointConf.from_yaml | value: {:?}", value);
+        Self::new(parent, &ConfTree::new_root(value.clone()).next().unwrap())
     }
     ///
     /// Returns yaml representation
@@ -107,20 +105,20 @@ impl PointConfig {
         serde_yaml::to_value(wrap).unwrap()
     }
     ///
-    /// Converts json into PointConfig
+    /// Converts json into PointConf
     pub fn from_json(name: &str, value: &serde_json::Value) -> Result<Self, String> {
-        trace!("PointConfig.from_json | value {:#?}", value);
+        trace!("PointConf.from_json | value {:#?}", value);
         match serde_json::from_value(value.clone()) {
             Ok(map) => {
                 let  mut map: Self = map;
                 map.name = name.to_owned();
                 Ok(map)
             }
-            Err(err) => Err(format!("PointConfig.from_json | Error: {:?}", err)),
+            Err(err) => Err(format!("PointConf.from_json | Error: {:?}", err)),
         }
     }
     ///
-    /// Returns json containing internally taggged PointConfig
+    /// Returns json containing internally taggged PointConf
     pub fn to_json(&self) -> serde_json::Value {
         let result: serde_json::Value = serde_json::to_value(self).unwrap();
         let mut wrap = HashMap::new();

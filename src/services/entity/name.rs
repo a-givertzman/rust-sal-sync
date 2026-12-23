@@ -14,7 +14,7 @@ pub struct Name {
     joined: String,
 }
 //
-// 
+//
 impl Name {
     ///
     /// Creates new instance of Name from 'parent' and 'me'
@@ -99,54 +99,57 @@ impl Name {
     }
 }
 //
-// 
+//
 impl Display for Name {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.join())
     }
 }
 //
-// 
+//
 impl Debug for Name {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}", self.join())
     }
 }
 // ///
-// /// 
+// ///
 impl PartialEq for Name {
     fn eq(&self, other: &Self) -> bool {
         self.join() == other.join()
     }
 }
 //
-// 
+//
 impl From<&Name> for String {
     fn from(value: &Name) -> Self {
         value.join()
     }
 }
 //
-// 
+//
 impl From<Name> for String {
     fn from(value: Name) -> Self {
         value.join()
     }
 }
 //
-// 
+//
 impl From<String> for Name {
     fn from(parent: String) -> Self {
         Name::new(parent, "")
     }
 }
 //
-// 
+//
 impl From<&str> for Name {
     fn from(parent: &str) -> Self {
         Name::new(parent, "")
     }
 }
-///
-/// 
-unsafe impl Sync for Name {}
+//
+impl AsRef<str> for Name {
+    fn as_ref(&self) -> &str {
+        &self.joined
+    }
+}

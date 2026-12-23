@@ -1,6 +1,6 @@
 use indexmap::IndexMap;
 use std::{fs, str::FromStr};
-use crate::services::{conf::ConfTree, entity::{Name, PointConfig}, task::functions::conf::{FnConfKeywd, FnConfKind, FnConfKindName, FnConfOptions, FnConfPointType, FnPointConfig}};
+use crate::services::{conf::ConfTree, entity::{Name, PointConf}, task::functions::conf::{FnConfKeywd, FnConfKind, FnConfKindName, FnConfOptions, FnConfPointType, FnPointConf}};
 ///
 /// creates config read from yaml file of following format:
 /// ```yaml
@@ -123,8 +123,8 @@ impl FnConfig {
                                 Err(_) => None,
                             };
                             FnConfKind::PointConf(
-                                FnPointConfig {
-                                    conf: PointConfig::new(parent_name, conf_tree),
+                                FnPointConf {
+                                    conf: PointConf::new(parent_name, conf_tree),
                                     send_to: conf_tree.as_str("send-to").map_or(None, |v| Some(v.to_owned())),
                                     enable,
                                     input,
@@ -219,39 +219,36 @@ impl FnConfig {
     fn build_inputs(parent_id: impl Into<String>, parent_name: &Name, conf_tree: &ConfTree, vars: &mut Vec<String>) -> IndexMap<String, FnConfKind> {
         let parent_id = parent_id.into();
         let mut inputs = IndexMap::new();
-        match conf_tree.sub_nodes() {
+        if conf_tree.is_mapping() {
             // has inputs in mapping
-            Some(sub_nodes) => {
-                log::trace!("FnConfig.buildInputs | sub nodes - found");
-                for sub_node in sub_nodes {
-                    log::trace!("FnConfig.buildInputs | sub node: {:?}", sub_node);
-                    match FnConfKeywd::from_str(sub_node.key.as_str()) {
-                        Ok(keyword) => {
-                            log::trace!("FnConfig.buildInputs | sub node KEYWORD parsed: {:?}", keyword);
-                            if !keyword.input().is_empty() {
-                                inputs.insert(
-                                    keyword.input(),
-                                    FnConfig::new(&parent_id, parent_name, &sub_node, vars),
-                                );
-                            }
-                        }
-                        Err(_) => {
-                            log::trace!("FnConfig.buildInputs | sub node NO KEYWORD");
+            log::trace!("FnConfig.buildInputs | sub nodes - found");
+            for sub_node in conf_tree.nodes() {
+                log::trace!("FnConfig.buildInputs | sub node: {:?}", sub_node);
+                match FnConfKeywd::from_str(sub_node.key.as_str()) {
+                    Ok(keyword) => {
+                        log::trace!("FnConfig.buildInputs | sub node KEYWORD parsed: {:?}", keyword);
+                        if !keyword.input().is_empty() {
                             inputs.insert(
-                                (sub_node).key.clone(), 
+                                keyword.input(),
                                 FnConfig::new(&parent_id, parent_name, &sub_node, vars),
                             );
                         }
-                    };
-                }
+                    }
+                    Err(_) => {
+                        log::trace!("FnConfig.buildInputs | sub node NO KEYWORD");
+                        inputs.insert(
+                            (sub_node).key.clone(), 
+                            FnConfig::new(&parent_id, parent_name, &sub_node, vars),
+                        );
+                    }
+                };
             }
-            None => {
-                log::trace!("FnConfig.buildInputs | sub node not found, possible Const or Var");
-                inputs.insert(
-                    (conf_tree).key.clone(), 
-                    FnConfig::new(&parent_id, parent_name, conf_tree, vars),
-                );
-            }
+        } else {
+            log::trace!("FnConfig.buildInputs | sub node not found, possible Const or Var");
+            inputs.insert(
+                (conf_tree).key.clone(), 
+                FnConfig::new(&parent_id, parent_name, conf_tree, vars),
+            );
         }
         inputs
     }
@@ -292,25 +289,22 @@ impl FnConfig {
     }
     ///
     /// Returns input config by it's name
-    pub fn input_conf<'a>(&'a mut self, input_name: &str) -> Result<&'a mut FnConfKind, String> {
-        match self.inputs.get_mut(input_name) {
+    pub fn input_conf<'a>(&'a self, input_name: &str) -> Result<&'a FnConfKind, String> {
+        match self.inputs.get(input_name) {
             Some(conf) => Ok(conf),
             None => Err(format!("FnConfig.inputConf | function {:?} must have {:?}", self.name, input_name)),
         }
     }
     ///
     /// Returns custom parameter by it's name if exists, else none
-    pub fn param(&self, name: &str) -> Result<&FnConfKind, String> {
-        match self.inputs.get(name) {
-            Some(param) => Ok(param),
-            None => Err(format!("FnConfig.param | parameter {:?} not fount in the {:?}", name, self.name)),
-        }
+    pub fn param(&self, name: impl AsRef<str>) -> Option<&FnConfKind> {
+        self.inputs.get(name.as_ref())
     }
     ///
     /// Returns ConfTree by keyword or Err
     fn get_param_by_keyword(conf: &ConfTree, input: &str, kind: u8) -> Result<ConfTree, String> {
         log::trace!("FnConfig.getParamByKeyword | conf: {:?}", conf);
-        for node in conf.sub_nodes().unwrap() {
+        for node in conf.nodes() {
             log::trace!("FnConfig.getParamByKeyword | node: {:?}", node);
             match FnConfKeywd::from_str(&node.key) {
                 Ok(keyword) => {
@@ -332,7 +326,7 @@ impl FnConfig {
     }
     ///
     /// Returns list of configurations of the defined points
-    pub fn points(&self) -> Vec<PointConfig> {
+    pub fn points(&self) -> Vec<PointConf> {
         let mut points = vec![];
         log::trace!("FnConfig.points | requesting points...");
         for (input_name, input_kind) in &self.inputs {

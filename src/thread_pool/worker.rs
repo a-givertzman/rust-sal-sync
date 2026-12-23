@@ -1,12 +1,13 @@
-use std::sync::{atomic::{AtomicUsize, Ordering}, Arc, Mutex};
-use coco::Stack;
+use std::sync::Arc;
 use sal_core::{dbg::Dbg, error::Error};
+use crate::thread_pool::scaling::Scaling;
+
 use super::job::Job;
 ///
 /// Picks up code to be executed in the [Worker]’s thread on the `ThreadPool`
 pub struct Worker {
-    pub id: usize,
-    thread: std::thread::JoinHandle<()>,
+    id: usize,
+    handle: std::thread::JoinHandle<()>,
 }
 //
 //
@@ -20,90 +21,40 @@ impl Worker {
     /// - `workers` - collection of [Worker]'s in the `ThreadPool`
     pub fn new(
         parent: impl Into<String>,
-        receiver: Arc<Mutex<kanal::Receiver<Job>>>,
-        capacity: Arc<AtomicUsize>,
-        size: Arc<AtomicUsize>,
-        free: Arc<AtomicUsize>,
-        workers: Arc<Stack<Worker>>,
+        id: usize,
+        receiver: kanal::Receiver<Job>,
+        scaling: Arc<Scaling>,
     ) -> Worker {
         let parent = parent.into();
-        let id = size.load(Ordering::SeqCst);
         let dbg = Dbg::new(&parent, format!("Worker({id})"));
-        size.fetch_add(1, Ordering::SeqCst);
-        log::debug!("{dbg}.new | Created, capacity: {}, size: {}, free: {}", capacity.load(Ordering::SeqCst), size.load(Ordering::SeqCst), free.load(Ordering::SeqCst));
-        let thread = std::thread::spawn(move || loop {
-            // let error = Error::new(&dbg, "new");
-            let receiver_lock = receiver.lock();
-            let job = match receiver_lock {
-                Ok(recv) => {
-                    let job = recv.recv();
-                    match job {
-                        Ok(job) => match job {
-                            Job::Task(job) => {
-                                free.fetch_add(1, Ordering::SeqCst);
-                                if (free.load(Ordering::SeqCst) < 2) & (size.load(Ordering::SeqCst) < capacity.load(Ordering::SeqCst)) {
-                                    Self::extend(&parent, &dbg, receiver.clone(), capacity.clone(), size.clone(), free.clone(), workers.clone());
-                                }
-                                // let job = receiver.lock().unwrap().recv().unwrap();
-                                Some(job)
-                            }
-                            Job::Shutdown => {
-                                log::info!("{dbg}.new | Exit");
-                                break;
-                            }
-                        }
-                        Err(err) => {
-                            log::error!("{dbg}.new | Recv error, channel closed, details: \n\t{:?}", err);
-                            break;
-                        }
-                    }
+        let handle = std::thread::spawn(move || loop {
+            match receiver.recv() {
+                Ok(Job::Task(job)) => {
+                    log::debug!("{dbg}.new | Take Job...");
+                    scaling.register_busy();
+                    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        job();
+                    }));
+                    log::debug!("{dbg}.new | Job done");
+                    scaling.register_idle();
                 }
-                Err(err) => {
-                    log::error!("{dbg}.new | Lock error: {:?}", err);
-                    None
+                Err(_) => {
+                    log::info!("{dbg}.new | Job queue closed. Shutting down");
+                    break;
                 }
             };
-            match job {
-                Some((job, done)) => {
-                    log::debug!("{dbg}.new | Executing job...");
-                    free.fetch_sub(1, Ordering::SeqCst);
-                    let _ = job();
-                    if let Err(err) = done.send(()) {
-                        log::trace!("{dbg}.new | Send 'Done' error: {:?}", err);
-                    }
-                    log::debug!("{dbg}.new | Done job...");
-                }
-                None => {}
-            }
         });
-        Worker { id, thread }
+        Worker { id, handle}
     }
     ///
-    /// Extending current number of [Worker]'s if required
-    fn extend(
-        parent: impl Into<String>,
-        dbg: &Dbg,
-        receiver: Arc<Mutex<kanal::Receiver<Job>>>,
-        capacity: Arc<AtomicUsize>,
-        size: Arc<AtomicUsize>,
-        free: Arc<AtomicUsize>,
-        workers: Arc<Stack<Worker>>
-    ) {
-        let parent = parent.into();
-        let new_workers = size.load(Ordering::SeqCst) * 2;
-        log::debug!("{dbg}.extend | Trying to creating {new_workers} new workers...");
-        for _ in 0..new_workers {
-            if size.load(Ordering::SeqCst) < capacity.load(Ordering::SeqCst) {
-                workers.push(Worker::new(
-                    &parent,
-                    receiver.clone(),
-                    capacity.clone(),
-                    size.clone(),
-                    free.clone(),
-                    workers.clone(),
-                ));
-            }
-        }
+    /// Returns identifier of the Worker
+    pub fn id(&self) -> usize {
+        self.id
+    }
+    ///
+    /// Returns true if `Worker` is exited
+    pub fn is_closed(&self) -> bool {
+        self.handle.is_finished()
     }
     ///
     /// Waits for the associated thread to finish.
@@ -117,7 +68,7 @@ impl Worker {
     /// ## Panics
     /// This function may panic on some platforms if a thread attempts to join itself or otherwise may create a deadlock with joining threads.
     pub fn join(self) -> Result<(), Error> {
-        self.thread
+        self.handle
             .join()
             .map_err(|err| Error::new(format!("Worker({})", self.id), "join").pass(format!("{:?}", err)))
     }

@@ -1,6 +1,8 @@
+use std::time::Duration;
+
 use log::error;
 use sal_core::error::Error;
-use crate::{services::types::TypeOf, sync::channel::{self, Receiver, Sender}, thread_pool::Scheduler};
+use crate::{services::types::TypeOf, sync::channel::{self, Receiver, RecvTimeoutError, Sender}, thread_pool::Scheduler};
 ///
 /// Contains future callback
 pub struct Future<T> {
@@ -32,8 +34,22 @@ impl<T: Send + 'static> Future<T> {
         }
     }
     /// 
+    /// Returns value in the specified `duration`, else returns `Ok(None)`.
+    /// 
+    /// Returns `Error` in case of other side is closed/
+    pub fn timeout(&self, dur: Duration) -> Result<Option<T>, Error> {
+        match self.recv.recv_timeout(dur) {
+            Ok(event) => Ok(Some(event)),
+            Err(RecvTimeoutError::Timeout) => Ok(None),
+            Err(err) => {
+                log::warn!("Future.wait | Recv error: {:?}", err);
+                Err(Error::new("Future", "wait").pass(err.to_string()))
+            }
+        }
+    }
+    /// 
     /// Returns future callback
-    pub fn then(&self, on_done: impl Fn(T) -> T, on_err: impl Fn(String) -> T) -> T {
+    pub fn then<O>(&self, on_done: impl Fn(T) -> O, on_err: impl Fn(String) -> O) -> O {
         match self.recv.recv() {
             Ok(event) => {
                 (on_done)(event)
@@ -55,7 +71,6 @@ impl<T: Send + 'static> Future<T> {
             if let Err(err) = send.send(result) {
                 log::warn!("Future.spawn | Send error: {:?}", err);
             }
-            Ok(())
         });
         match h {
             Ok(_) => Ok(Self { recv }),
@@ -65,6 +80,7 @@ impl<T: Send + 'static> Future<T> {
 }
 ///
 /// Contains `Sender<T>`
+#[derive(Clone)]
 pub struct Sink<T> {
     send: Sender<T>,
 }

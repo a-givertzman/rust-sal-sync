@@ -1,7 +1,7 @@
 #[cfg(test)]
 
 mod fn_conf_keywd {
-    use debugging::session::debug_session::{Backtrace, DebugSession, LogLevel};
+    use debugging::session::{DebugSession, LogLevel};
     use log::{debug, info};
     use std::{sync::Once, str::FromStr};
     use crate::services::{
@@ -28,7 +28,7 @@ mod fn_conf_keywd {
     /// Testing FnConfKeywd::from_str for valid input
     #[test]
     fn valid() {
-        DebugSession::init(LogLevel::Info, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         println!("test_create_valid");
@@ -65,7 +65,7 @@ mod fn_conf_keywd {
     /// Testing FnConfKeywd::from_str for invalid input
     #[test]
     fn invalid() {
-        DebugSession::init(LogLevel::Info, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Info).init().unwrap();
         init_once();
         init_each();
         info!("test_create_invalid");
@@ -106,7 +106,7 @@ mod fn_conf_keywd {
     /// Testing FnConfKeywd::from_str for valid input with options
     #[test]
     fn valid_options() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         debug!("valid_options");

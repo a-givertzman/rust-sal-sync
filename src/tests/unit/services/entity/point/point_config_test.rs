@@ -2,11 +2,11 @@
 
 mod point_config {
     use std::{sync::Once, time::Duration};
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use log::debug;
     use serde_json::json;
     use testing::stuff::max_test_duration::TestDuration;
-    use crate::services::entity::{Name, PointConfig, PointConfigAddress, PointConfigFilter, PointConfigHistory, PointConfigType};
+    use crate::services::entity::{Name, PointConf, PointConfAddress, PointConfFilter, PointConfHistory, PointType};
     ///
     ///
     static INIT: Once = Once::new();
@@ -25,11 +25,11 @@ mod point_config {
     ///
     #[test]
     fn serialize() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
-        let self_id = "test PointConfig deserialize";
+        let self_id = "test PointConf deserialize";
         println!("\n{}", self_id);
         let test_duration = TestDuration::new(self_id, Duration::from_secs(1));
         test_duration.run().unwrap();
@@ -44,13 +44,13 @@ mod point_config {
                         filters:
                             threshold: 5.0    # 5 threshold
                         comment: Test Point Bool"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("Point.Name.0"),
-                    type_: PointConfigType::Bool,
-                    history: PointConfigHistory::None, alarm: Some(0),
-                    address: Some(PointConfigAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfigFilter { threshold: 5.0, factor: None }),
+                    type_: PointType::Bool,
+                    history: PointConfHistory::None, alarm: Some(0),
+                    address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: None }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
@@ -65,13 +65,13 @@ mod point_config {
                             threshold: 5.0    # 5 threshold
                             factor: 0.1
                         comment: Test Point Bool"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("Point.Name.0"),
-                    type_: PointConfigType::Bool,
-                    history: PointConfigHistory::None, alarm: Some(0),
-                    address: Some(PointConfigAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfigFilter { threshold: 5.0, factor: Some(0.1) }),
+                    type_: PointType::Bool,
+                    history: PointConfHistory::None, alarm: Some(0),
+                    address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: Some(0.1) }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
@@ -82,12 +82,12 @@ mod point_config {
                         address:
                             offset: 0   # 0..65535
                         comment: Test Point"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("PointName1"),
-                    type_: PointConfigType::Int,
-                    history: PointConfigHistory::Read, alarm: None,
-                    address: Some(PointConfigAddress { offset: Some(0), bit: None }),
+                    type_: PointType::Int,
+                    history: PointConfHistory::Read, alarm: None,
+                    address: Some(PointConfAddress { offset: Some(0), bit: None }),
                     filters: None,
                     comment: Some(format!("Test Point")),
                 },
@@ -99,12 +99,12 @@ mod point_config {
                         address:
                             offset: 0   # 0..65535
                         comment: Test Point"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("PointName2"),
-                    type_: PointConfigType::Int,
-                    history: PointConfigHistory::None, alarm: Some(4),
-                    address: Some(PointConfigAddress { offset: Some(0), bit: None }),
+                    type_: PointType::Int,
+                    history: PointConfHistory::None, alarm: Some(4),
+                    address: Some(PointConfAddress { offset: Some(0), bit: None }),
                     filters: None,
                     comment: Some(format!("Test Point")),
                 },
@@ -116,12 +116,12 @@ mod point_config {
                         address:
                             offset: 12   # 0..65535
                         comment: Test Point"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("PointName3"),
-                    type_: PointConfigType::Int,
-                    history: PointConfigHistory::Write, alarm: None,
-                    address: Some(PointConfigAddress { offset: Some(12), bit: None }),
+                    type_: PointType::Int,
+                    history: PointConfHistory::Write, alarm: None,
+                    address: Some(PointConfAddress { offset: Some(12), bit: None }),
                     filters: None,
                     comment: Some(format!("Test Point")),
                 },
@@ -133,12 +133,12 @@ mod point_config {
                         address:
                             offset: 12   # 0..65535
                         comment: Test Point"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("PointName4"),
-                    type_: PointConfigType::Int,
-                    history: PointConfigHistory::ReadWrite, alarm: None,
-                    address: Some(PointConfigAddress { offset: Some(12), bit: None }),
+                    type_: PointType::Int,
+                    history: PointConfHistory::ReadWrite, alarm: None,
+                    address: Some(PointConfAddress { offset: Some(12), bit: None }),
                     filters: None,
                     comment: Some(format!("Test Point")),
                 },
@@ -147,7 +147,7 @@ mod point_config {
         for (target, conf) in test_data {
             let target: serde_yaml::Value = serde_yaml::from_str(target).unwrap();
             let result = conf.to_yaml();
-            debug!("{} | Serialized PointConfig: {:?}", self_id, json!(result).to_string());
+            debug!("{} | Serialized PointConf: {:?}", self_id, json!(result).to_string());
             // println!("{:?}", json!(result).to_string());
             assert!(result == target, "\nresult: {:?}\ntarget: {:?}", result, target);
         }
@@ -157,7 +157,7 @@ mod point_config {
     ///
     #[test]
     fn deserialize_yaml() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -178,13 +178,13 @@ mod point_config {
                         filters:
                             threshold: 5    # 5% threshold
                         comment: Test Point Bool"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("/{}/PointName0", self_id),
-                    type_: PointConfigType::Bool,
-                    history: PointConfigHistory::ReadWrite, alarm: Some(0),
-                    address: Some(PointConfigAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfigFilter { threshold: 5.0, factor: None }),
+                    type_: PointType::Bool,
+                    history: PointConfHistory::ReadWrite, alarm: Some(0),
+                    address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: None }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
@@ -195,12 +195,12 @@ mod point_config {
                         address:
                             offset: 0   # 0..65535
                         comment: Test Point"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("/{}/PointName1", self_id),
-                    type_: PointConfigType::Int,
-                    history: PointConfigHistory::Write, alarm: None,
-                    address: Some(PointConfigAddress { offset: Some(0), bit: None }),
+                    type_: PointType::Int,
+                    history: PointConfHistory::Write, alarm: None,
+                    address: Some(PointConfAddress { offset: Some(0), bit: None }),
                     filters: None,
                     comment: Some(format!("Test Point")),
                 },
@@ -212,12 +212,12 @@ mod point_config {
                         address:
                             offset: 0   # 0..65535
                         comment: Test Point"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("/{}/PointName2", self_id),
-                    type_: PointConfigType::Int,
-                    history: PointConfigHistory::None, alarm: Some(4),
-                    address: Some(PointConfigAddress { offset: Some(0), bit: None }),
+                    type_: PointType::Int,
+                    history: PointConfHistory::None, alarm: Some(4),
+                    address: Some(PointConfAddress { offset: Some(0), bit: None }),
                     filters: None,
                     comment: Some(format!("Test Point")),
                 },
@@ -228,12 +228,12 @@ mod point_config {
                         address:
                             offset: 12   # 0..65535
                         comment: Test Point"#,
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("/{}/PointName3", self_id),
-                    type_: PointConfigType::Int,
-                    history: PointConfigHistory::None, alarm: None,
-                    address: Some(PointConfigAddress { offset: Some(12), bit: None }),
+                    type_: PointType::Int,
+                    history: PointConfHistory::None, alarm: None,
+                    address: Some(PointConfAddress { offset: Some(12), bit: None }),
                     filters: None,
                     comment: Some(format!("Test Point")),
                 },
@@ -241,7 +241,7 @@ mod point_config {
         ];
         for (conf, target) in test_data {
             let conf = serde_yaml::from_str(conf).unwrap();
-            let result = PointConfig::from_yaml(&self_name, &conf);
+            let result = PointConf::from_yaml(&self_name, &conf);
             assert!(result == target, "\nresult: {:?}\ntarget: {:?}", result, target);
         }
         test_duration.exit();
@@ -250,7 +250,7 @@ mod point_config {
     ///
     #[test]
     fn deserialize_json() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();
@@ -272,13 +272,13 @@ mod point_config {
                     "threshold": 5
                 }},
                 "comment": "Test Point Bool"}}"#, self_id),
-                PointConfig {
+                PointConf {
                     id: 0,
                     name: format!("/{}/PointName0", self_id),
-                    type_: PointConfigType::Bool,
-                    history: PointConfigHistory::ReadWrite, alarm: Some(0),
-                    address: Some(PointConfigAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfigFilter { threshold: 5.0, factor: None }),
+                    type_: PointType::Bool,
+                    history: PointConfHistory::ReadWrite, alarm: Some(0),
+                    address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: None }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
@@ -289,11 +289,11 @@ mod point_config {
             //             address:
             //                 offset: 0   # 0..65535
             //             comment: Test Point"#,
-            //     PointConfig {
+            //     PointConf {
             //         name: format!("/{}/PointName1", self_id),
-            //         _type: PointConfigType::Int,
-            //         history: PointConfigHistory::Write, alarm: None,
-            //         address: Some(PointConfigAddress { offset: Some(0), bit: None }),
+            //         _type: PointType::Int,
+            //         history: PointConfHistory::Write, alarm: None,
+            //         address: Some(PointConfAddress { offset: Some(0), bit: None }),
             //         filters: None,
             //         comment: Some(format!("Test Point")),
             //     },
@@ -305,11 +305,11 @@ mod point_config {
             //             address:
             //                 offset: 0   # 0..65535
             //             comment: Test Point"#,
-            //     PointConfig {
+            //     PointConf {
             //         name: format!("/{}/PointName2", self_id),
-            //         _type: PointConfigType::Int,
-            //         history: PointConfigHistory::None, alarm: Some(4),
-            //         address: Some(PointConfigAddress { offset: Some(0), bit: None }),
+            //         _type: PointType::Int,
+            //         history: PointConfHistory::None, alarm: Some(4),
+            //         address: Some(PointConfAddress { offset: Some(0), bit: None }),
             //         filters: None,
             //         comment: Some(format!("Test Point")),
             //     },
@@ -320,11 +320,11 @@ mod point_config {
             //             address:
             //                 offset: 12   # 0..65535
             //             comment: Test Point"#,
-            //     PointConfig {
+            //     PointConf {
             //         name: format!("/{}/PointName3", self_id),
-            //         _type: PointConfigType::Int,
-            //         history: PointConfigHistory::None, alarm: None,
-            //         address: Some(PointConfigAddress { offset: Some(12), bit: None }),
+            //         _type: PointType::Int,
+            //         history: PointConfHistory::None, alarm: None,
+            //         address: Some(PointConfAddress { offset: Some(12), bit: None }),
             //         filters: None,
             //         comment: Some(format!("Test Point")),
             //     },
@@ -333,7 +333,7 @@ mod point_config {
         for (conf, target) in test_data {
             let conf = serde_json::from_str(conf).unwrap();
             // println!("conf: {:#?}", conf);
-            let result = PointConfig::from_json(&target.name, &conf).unwrap();
+            let result = PointConf::from_json(&target.name, &conf).unwrap();
             assert!(result == target, "\nresult: {:?}\ntarget: {:?}", result, target);
         }
         test_duration.exit();

@@ -4,7 +4,7 @@ mod handles {
     use std::{sync::{Arc, Once}, time::{Duration, Instant}};
     use sal_core::dbg::Dbg;
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::sync::{channel, Handles};
     ///
     ///
@@ -24,7 +24,7 @@ mod handles {
     /// Testing Handles::wait
     #[test]
     fn wait() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         let dbg = Dbg::own("handles.wait");

@@ -1,9 +1,9 @@
 use std::{cmp::Ordering, str::FromStr};
-
-use concat_in_place::strcat;
+use concat_string::concat_string;
+use serde::{Deserialize, Serialize};
 ///
 ///
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[repr(u32)]
 pub enum Status {
     Ok              = Self::OK as u32,
@@ -30,7 +30,7 @@ impl FromStr for Status {
             "obsolete" => Ok(Status::Obsolete),
             "timeinvalid" => Ok(Status::TimeInvalid),
             "invalid" => Ok(Status::Invalid),
-            _ => Err(strcat!("Status.from_str | Unknown status '" input "'")),
+            _ => Err(concat_string!("Status.from_str | Unknown status '", input, "'")),
         }
     }
 }

@@ -4,7 +4,7 @@ mod type_of {
     use log::debug;
     use std::{sync::Once, time::Duration};
     use testing::stuff::max_test_duration::TestDuration;
-    use debugging::session::debug_session::{DebugSession, LogLevel, Backtrace};
+    use debugging::session::{DebugSession, LogLevel};
     use crate::services::types::{Bool, TypeOf};
     ///
     ///
@@ -24,7 +24,7 @@ mod type_of {
     /// Testing basic functionality
     #[test]
     fn basic() {
-        DebugSession::init(LogLevel::Debug, Backtrace::Short);
+        DebugSession::new().filter(LogLevel::Debug).init().unwrap();
         init_once();
         init_each();
         println!();

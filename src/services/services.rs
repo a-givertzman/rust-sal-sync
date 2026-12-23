@@ -1,18 +1,17 @@
 use crate::{
-    kernel::state::ChangeNotify,
-    services::{
+    kernel::state::ChangeNotify, services::{
         conf::ServicesConf,
-        entity::{Name, Object, Point, PointConfig},
-        future::{Future, Sink}, retain::{RetainConf, RetainPointId},
+        entity::{Name, Object, Point, PointConf},
+        future::{Future, Sink}, RegistryConf, PointRegistry,
         service::{LinkName, Service, ServiceCycle},
         subscription::SubscriptionCriteria,
-    }, sync::{channel::{Receiver, Sender}, Handles}, thread_pool::Scheduler,
+    }, sync::{channel::{Receiver, Sender}, Handles, Owner}, thread_pool::Scheduler
 };
 use std::{
-    collections::HashMap, fmt::Debug, sync::{atomic::{AtomicBool, Ordering}, Arc}, time::Duration
+    fmt::Debug, sync::{atomic::{AtomicBool, Ordering}, Arc}, time::Duration
 };
-use coco::Stack;
 use concat_string::concat_string;
+use crossbeam_skiplist::SkipSet;
 use dashmap::DashMap;
 use sal_core::{dbg::Dbg, error::Error};
 ///
@@ -21,59 +20,60 @@ pub struct Services {
     dbg: Dbg,
     name: Name,
     map: Arc<DashMap<String, Arc<dyn Service>>>,
+    order: SkipSet<String>,
     conf: ServicesConf,
-    retain_point_id: Option<Arc<RetainPointId>>,
-    points_request: Arc<Stack<(String, Sink<Vec<PointConfig>>)>>,
+    point_registry: Option<Arc<PointRegistry>>,
+    points_request: Arc<Owner<(String, Sink<Vec<PointConf>>)>>,
     scheduler: Option<Scheduler>,
     handles: Handles<()>,
     exit: Arc<AtomicBool>,
 }
 //
-//
 impl Services {
-    pub const API_CLIENT: &'static str = "ApiClient";
-    pub const MULTI_QUEUE: &'static str = "MultiQueue";
-    pub const PROFINET_CLIENT: &'static str = "ProfinetClient";
-    pub const TASK: &'static str = "Task";
-    pub const TCP_CLIENT: &'static str = "TcpClient";
-    pub const TCP_SERVER: &'static str = "TcpServer";
-    pub const PRODUCER_SERVICE: &'static str = "ProducerService";
-    pub const CACHE_SERVICE: &'static str = "CacheService";
-    pub const SLMP_CLIENT: &'static str = "SlmpClient";
     ///
-    /// Creates new instance of the Services
-    pub fn new(parent: impl Into<String>, conf: ServicesConf, scheduler: Option<Scheduler>) -> Self {
+    /// Creates `Services` new instance
+    pub fn new(parent: impl Into<String>, conf: ServicesConf, scheduler: Option<Scheduler>) -> Result<Self, Error> {
         let parent = parent.into();
         let name = Name::new(&parent, "Services");
         let name_str = name.join();
         let dbg = Dbg::new(parent, "Services");
-        Self {
+        Ok(Self {
             name,
             map: Arc::new(DashMap::new()),
-            retain_point_id: match &conf.retain.point {
-                Some(_) => Some(Arc::new(RetainPointId::new(&name_str, conf.retain.clone()))),
+            order: SkipSet::new(),
+            point_registry: match &conf.retain.point {
+                Some(_) => Some(Arc::new(
+                    PointRegistry::new(&name_str, conf.retain.clone(), scheduler.clone())
+                        .map_err(|err| Error::new(&dbg, "new").pass(err))?
+                )),
                 None => None,
             },
             conf: conf,
-            points_request: Arc::new(Stack::new()),
+            points_request: Arc::new(Owner::empty()),
             scheduler,
             handles: Handles::new(&dbg),
             dbg,
             exit: Arc::new(AtomicBool::new(false)),
-        }
+        })
     }
     ///
-    /// Prepairing retained points id's
-    fn prepare_point_ids(dbg: &Dbg, notify: &mut ChangeNotify<NotifyState, String>, retain_point_id: &Option<Arc<RetainPointId>>, services: &Arc<DashMap<String, Arc<dyn Service>>>) {
-        match retain_point_id {
-            Some(retain_point_id) => {
-                log::info!("{}.prepare_point_ids | Preparing retained Point's id's...", dbg);
+    /// Creates `Services` new instance with specified `PointRegistry`
+    pub fn with_point_registry(mut self, registry: PointRegistry) -> Self {
+        self.point_registry = Some(Arc::new(registry));
+        self
+    }
+    ///
+    /// Prepairing points registry id's
+    fn prepare_point_registry(dbg: &Dbg, notify: &mut ChangeNotify<NotifyState, String>, point_registry: &Option<Arc<PointRegistry>>, services: &Arc<DashMap<String, Arc<dyn Service>>>) {
+        match point_registry {
+            Some(point_registry) => {
+                log::info!("{}.prepare_point_registry | Preparing Point's id's...", dbg);
                 for (service_id, service) in services.iter().map(|r| (r.key().clone(), r.value().clone())) {
                     let service_points = service.points();
-                    retain_point_id.insert(&service_id, service_points);
+                    point_registry.insert(&service_id, service_points);
                 };
-                log::info!("{}.prepare_point_ids | Point's is chashed: {}", dbg, retain_point_id.is_cached());
-                let points = retain_point_id
+                log::info!("{}.prepare_point_registry | Point's are chashed: {}", dbg, point_registry.is_cached());
+                let points = point_registry
                     .points()
                     .iter()
                     .map(|(owner, p)| {
@@ -81,10 +81,10 @@ impl Services {
                             concat_string!(owner, " | ", p.id.to_string(), " | ", p.type_.to_string(), " | ", p.name, "\n")
                         }).collect()
                     }).collect::<Vec<String>>();
-                log::trace!("{}.prepare_point_ids | Point's: {:#?}", dbg, points);
-                log::info!("{}.prepare_point_ids | Preparing retained Point's id's - ok", dbg);
+                log::trace!("{}.prepare_point_registry | Point's: {:#?}", dbg, points);
+                log::info!("{}.prepare_point_registry | Preparing Point's id's - ok", dbg);
             }
-            None => notify.add(NotifyState::RetainPointNotConfiguredWarn, format!("{}.run | Retain->Point - not configured", dbg)),
+            None => notify.add(NotifyState::RetainPointNotConfiguredWarn, format!("{}.run | retain -> Point - not configured", dbg)),
         }
     }
     ///
@@ -94,22 +94,21 @@ impl Services {
         let dbg = self.dbg.clone();
         let name = self.name.clone();
         let points_request = self.points_request.clone();
-        let retain_point_id = self.retain_point_id.clone();
+        let point_registry = self.point_registry.clone();
         let services = self.map.clone();
         let exit = self.exit.clone();
         match &self.scheduler {
             Some(scheduler) => {
                 log::debug!("{}.run | Starting scheduler::thread...", dbg);
                 let handle = scheduler.spawn(move || {
-                    Self::run_(dbg, name, points_request, retain_point_id, services, exit);
-                    Ok(())
+                    Self::run_(dbg, name, points_request, point_registry, services, exit);
                 })?;
                 self.handles.push(handle);
             }
             None => {
                 log::debug!("{}.run | Starting std::thread...", dbg);
                 let handle = std::thread::Builder::new().name(format!("{}.run", dbg)).spawn(move || {
-                    Self::run_(dbg, name, points_request, retain_point_id, services, exit);
+                    Self::run_(dbg, name, points_request, point_registry, services, exit);
                 }).map_err(|err| Error::new(&self.dbg, "run").err(err.to_string()))?;
                 self.handles.push(handle);
             }
@@ -123,8 +122,8 @@ impl Services {
     fn run_(
         dbg: Dbg,
         name: Name,
-        points_request: Arc<Stack<(String, Sink<Vec<PointConfig>>)>>,
-        retain_point_id: Option<Arc<RetainPointId>>,
+        points_request: Arc<Owner<(String, Sink<Vec<PointConf>>)>>,
+        point_registry: Option<Arc<PointRegistry>>,
         services: Arc<DashMap<String, Arc<dyn Service + 'static>>>,
         exit: Arc<AtomicBool>,
     ) {
@@ -142,17 +141,17 @@ impl Services {
                 (NotifyState::PointsRequestsIsEmpty,  Box::new(|message| log::error!("{}", message))),
             ],
         );
-        Self::prepare_point_ids(&dbg, &mut notify, &retain_point_id, &services);
+        Self::prepare_point_registry(&dbg, &mut notify, &point_registry, &services);
         let mut cycle = ServiceCycle::new(&name.join(), Duration::from_millis(10));
         loop {
             cycle.start();
             if !points_request.is_empty() {
-                match points_request.pop() {
+                match points_request.take() {
                     Some((requester_name, sink)) => {
                         log::debug!("{}.run | Points requested from: '{}'", dbg, requester_name);
-                        match &retain_point_id {
-                            Some(retain_point_id) => {
-                                let points = retain_point_id.points()
+                        match &point_registry {
+                            Some(point_registry) => {
+                                let points = point_registry.points()
                                 .into_iter().filter_map(|(owner, points)| {
                                     if *owner != requester_name {
                                         Some(points)
@@ -183,28 +182,45 @@ impl Services {
         log::info!("{}.run | Exit", dbg);
     }
     ///
-    /// Returns all holding services in the map<service id, service reference>
-    pub fn all(&self) -> HashMap<String, Arc<dyn Service>> {
-        HashMap::from_iter(
-            self.map.iter().map(|r| (r.key().clone(), r.value().clone()))
-        )
+    /// Returns all holding `Service`s in the `Vec<(Service id, Service ref)>`, ordered by insertion
+    pub fn all(&self) -> Vec<(String, Arc<dyn Service>)> {
+        let mut result = vec![];
+        for key in self.order.iter() {
+            match self.map.get(key.value()) {
+                Some(r) => {
+                    result.push((r.key().clone(), r.value().clone()))
+                },
+                None => log::warn!("{}.all | Service '{}' - is not found", self.dbg, key.value()),
+            }
+        }
+        // HashMap::from_iter(
+        //     self.map.iter().map(|r| (r.key().clone(), r.value().clone()))
+        // )
+        result
     }
     ///
     /// Inserts a new service into the collection
     pub fn insert(&self, service: Arc<dyn Service>) {
         let name = service.name().join();
+        log::debug!("{}.insert | Inserting Service '{name}' ...", self.dbg);
         if self.map.contains_key(&name) {
-            panic!("{}.insert | Duplicated service name '{:?}'", self.dbg, name);
+            panic!("{}.insert | Duplicated service name '{name}'", self.dbg);
         }
-        self.map.insert(name, service);
+        self.map.insert(name.clone(), service);
+        self.order.insert(name.clone());
+        log::debug!("{}.insert | Inserting Service '{name}' - Ok", self.dbg);
     }
     ///
     /// Returns Service
     pub fn get(&self, name: &str) -> Option<Arc<dyn Service>> {
+        log::debug!("{}.get | Get Service '{name}' ...", self.dbg);
         match self.map.get(name) {
-            Some(r) => Some(r.value().clone()),
+            Some(r) => {
+                log::debug!("{}.get | Get Service '{name}' - Ok", self.dbg);
+                Some(r.value().clone())
+            }
             None => {
-                log::warn!("{}.get | service '{:?}' - not found", self.dbg, name);
+                log::warn!("{}.get | Get Service '{name}' - not found", self.dbg);
                 None
             },
         }
@@ -258,9 +274,9 @@ impl Services {
     ///
     /// Returns list of point configurations over the all services
     ///  - requester_name - Service name !!!
-    pub fn points(&self, requester_name: impl Into<String>) -> Future<Vec<PointConfig>> {
+    pub fn points(&self, requester_name: impl Into<String>) -> Future<Vec<PointConf>> {
         let (future, sink) = Future::new();
-        self.points_request.push((requester_name.into(), sink));
+        self.points_request.replace((requester_name.into(), sink));
         future
     }
     ///
@@ -270,7 +286,7 @@ impl Services {
     }
     ///
     /// Returns Retain configuration
-    pub fn retain(&self) -> RetainConf {
+    pub fn retain(&self) -> RegistryConf {
         self.conf.retain.clone()
     }
     ///
