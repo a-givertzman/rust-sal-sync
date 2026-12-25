@@ -6,7 +6,7 @@ mod point_config {
     use log::debug;
     use serde_json::json;
     use testing::stuff::max_test_duration::TestDuration;
-    use crate::services::entity::{Name, PointConf, PointConfAddress, PointConfFilter, PointConfHistory, PointType};
+    use crate::services::{conf::{ConfDuration, ConfDurationUnit}, entity::{Name, PointConf, PointConfAddress, PointConfFilter, PointConfHistory, PointType}};
     ///
     ///
     static INIT: Once = Once::new();
@@ -50,7 +50,7 @@ mod point_config {
                     type_: PointType::Bool,
                     history: PointConfHistory::None, alarm: Some(0),
                     address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfFilter { threshold: 5.0, factor: None }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: None, tau: None }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
@@ -71,7 +71,7 @@ mod point_config {
                     type_: PointType::Bool,
                     history: PointConfHistory::None, alarm: Some(0),
                     address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfFilter { threshold: 5.0, factor: Some(0.1) }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: Some(0.1), tau: None }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
@@ -143,6 +143,25 @@ mod point_config {
                     comment: Some(format!("Test Point")),
                 },
             ),
+            (r#"
+                    Point.Name.Tau:
+                        type: Real
+                        filters:
+                            threshold: 5.0
+                            tau: 500 ms"#,
+                PointConf {
+                    id: 0,
+                    name: format!("Point.Name.Tau"),
+                    type_: PointType::Real,
+                    history: PointConfHistory::None, alarm: None,
+                    address: None,
+                    filters: Some(PointConfFilter {
+                        threshold: 5.0, factor: None,
+                        tau: Some(ConfDuration::new(500, ConfDurationUnit::Millis)),
+                    }),
+                    comment: None,
+                },
+            ),
         ];
         for (target, conf) in test_data {
             let target: serde_yaml::Value = serde_yaml::from_str(target).unwrap();
@@ -184,7 +203,7 @@ mod point_config {
                     type_: PointType::Bool,
                     history: PointConfHistory::ReadWrite, alarm: Some(0),
                     address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfFilter { threshold: 5.0, factor: None }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: None, tau: None }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
@@ -238,6 +257,25 @@ mod point_config {
                     comment: Some(format!("Test Point")),
                 },
             ),
+            (r#"
+                    Point.Name.Tau:
+                        type: Real
+                        filters:
+                            threshold: 5.0
+                            tau: 500 ms"#,
+                PointConf {
+                    id: 0,
+                    name: format!("/{self_id}/Point.Name.Tau"),
+                    type_: PointType::Real,
+                    history: PointConfHistory::None, alarm: None,
+                    address: None,
+                    filters: Some(PointConfFilter {
+                        threshold: 5.0, factor: None,
+                        tau: Some(ConfDuration::new(500, ConfDurationUnit::Millis)),
+                    }),
+                    comment: None,
+                },
+            ),
         ];
         for (conf, target) in test_data {
             let conf = serde_yaml::from_str(conf).unwrap();
@@ -278,7 +316,7 @@ mod point_config {
                     type_: PointType::Bool,
                     history: PointConfHistory::ReadWrite, alarm: Some(0),
                     address: Some(PointConfAddress { offset: Some(0), bit: Some(0) }),
-                    filters: Some(PointConfFilter { threshold: 5.0, factor: None }),
+                    filters: Some(PointConfFilter { threshold: 5.0, factor: None, tau: None }),
                     comment: Some(format!("Test Point Bool")),
                 },
             ),
