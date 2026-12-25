@@ -26,7 +26,7 @@ pub struct PointConfFilter {
 }
 //
 impl PointConfFilter {
-    /// Скорость накопления интегратора, 1/с. `tau` приоритетнее чем `factor`.
+    /// Скорость накопления интегратора, 1/с. `tau` приоритетнее `factor`.
     pub fn rate_per_sec(&self) -> f64 {
         match self.tau.map(|tau| tau.to_duration().as_secs_f64()) {
             Some(tau) if tau > 0.0 => 1.0 / tau,
