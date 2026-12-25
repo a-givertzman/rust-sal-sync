@@ -67,9 +67,9 @@ impl PointConf {
     ///     address:                # Protocol-specific address in the source device (Optional)
     ///         offset: 0..65535    #   0..65535
     ///         bit: 0..255         #   0..255 (Optional)
-    ///     filters:                 # Filter conf, using such filter, point can be filtered immediately after input's parser
+    ///     filters:                # Filter conf, using such filter, point can be filtered immediately after input's parser
     ///         threshold: 0.5      #   absolute threshold delta
-    ///         factor: 0.6         #   Optional integration rate, 1/s (0.0 or absent - absolute threshold only)
+    ///         tau: 1s             #   Optional integration time constant (absent or 0s - absolute threshold only)
     ///     comment: Test Point 
     /// ```
     pub fn new(parent: impl Into<String>, conf_tree: &ConfTree) -> Self {
