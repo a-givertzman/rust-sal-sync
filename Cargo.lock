@@ -1206,7 +1206,7 @@ dependencies = [
 
 [[package]]
 name = "sal-sync"
-version = "0.3.2"
+version = "0.3.3-beta1"
 dependencies = [
  "api-tools",
  "arc-swap",
