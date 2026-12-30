@@ -1,17 +1,19 @@
-use std::sync::{Arc, atomic::{AtomicBool, Ordering}};
+use std::{sync::{Arc, atomic::{AtomicBool, Ordering}}, time::{Duration, Instant}};
 use crossbeam::queue::SegQueue;
 use sal_core::{dbg::Dbg, error::Error};
 use super::{job::Job, scaling::Scaling, scheduler::Scheduler, worker::Worker, JoinHandle};
 ///
-/// Provides ready to execute specified number of threads
-/// - From start has only 1 or 2 prepared treads
-/// - If all prepared threads are busy, new treds will be added to pool
-/// - Number of threads limited by capacity, by default 64
+/// ### Provides ready to execute specified number of threads.
+/// - From start has only 1 or 2 prepared treads.
+/// - If all prepared threads are busy, new treds will be added to pool.
+/// - Number of threads limited by capacity, by default 64.
+/// - If workers remain busy after the shutdown timeout expires, ThreadPool skips them and forces exit.
 pub struct ThreadPool {
     workers: Arc<SegQueue<Worker>>,
     scheduler: Scheduler,
     sender: kanal::Sender<Job>,
     scaling: Arc<Scaling>,
+    shutdown_timeout: Duration,
     /// Shutdoun requested
     exit: Arc<AtomicBool>,
 }
@@ -42,8 +44,24 @@ impl ThreadPool {
             scheduler: Scheduler::new(scaling.clone(), sender.clone()),
             sender,
             scaling,
+            shutdown_timeout: Duration::from_secs(15),
             exit,
         }
+    }
+    ///
+    /// Updates the timeout before forced exit, default 15 sec.
+    ///
+    /// The value is clamped to `10 ms..=24 h`.
+    ///
+    /// The timeout bounds each shutdown phase separately: waiting for workers to take
+    /// queued tasks, and waiting for workers to exit. So the worst-case duration of
+    /// [Self::shutdown] is up to `2 * timeout` (30 sec by default).
+    ///
+    /// If workers remain busy after the shutdown timeout expires, ThreadPool skips them and forces exit.
+    pub fn with_shutdown_timeout(mut self, timeout: Duration) -> Self {
+        self.shutdown_timeout = timeout
+            .clamp(Duration::from_millis(10), Duration::from_hours(24));
+        self
     }
     ///
     /// Maximum possible number of [Worker]'s
@@ -115,13 +133,27 @@ impl ThreadPool {
     ///
     /// Sends `Shutdown` signal to all scheduled tasks and join them.
     /// This means all tasks will finish current jobs and then exit.
+    ///
+    /// Equivalent to [Self::shutdown]: returns `Err` if any worker did not finish
+    /// before the shutdown timeout expires.
     pub fn join(&self) -> Result<(), Error> {
         self.shutdown()
     }
     ///
-    /// ### Placed a shutdown signal for all workers and gracefully waits for them to finish.
+    /// ### Places a shutdown signal for all workers and gracefully waits for them to finish.
     ///
-    /// Existing sheduled tasks will be processed before workers exit.
+    /// Existing scheduled tasks will be processed before workers exit.
+    ///
+    /// The wait is bounded by the shutdown timeout (see [Self::with_shutdown_timeout],
+    /// default 15 sec): first the pool waits for workers to take all queued tasks from
+    /// the channel, then the channel is closed and the pool waits for workers to exit.
+    ///
+    /// > **If workers remain busy after the shutdown timeout expires, ThreadPool skips them and forces exit.**
+    ///
+    /// **On timeout:**
+    /// - tasks still in the queue are discarded, and their [JoinHandle]s return `Err`;
+    /// - busy workers are detached: their threads keep running until the current task returns;
+    /// - returns `Err` listing the workers that did not finish in time.
     ///
     /// > **Важно! Опасность дедлока при Graceful Shutdown:**
     /// В ThreadPool очередь задач инициализируется как `kanal::bounded(16_000)`.
@@ -135,22 +167,34 @@ impl ThreadPool {
         let error = Error::new("ThreadPool", "shutdown");
         self.exit.store(true, Ordering::Release);
         // Даем воркерам время забрать все задачи из канала
-        while !self.sender.is_empty() {
-            std::thread::yield_now();
+        let deadline = Instant::now() + self.shutdown_timeout;
+        while !self.sender.is_empty() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        if !self.sender.is_empty() {
+            log::warn!("ThreadPool.shutdown | Shutdown timed out after {:?}, forcing termination...", self.shutdown_timeout);
         }
         if let Err(err) = self.sender.close() {
             log::debug!("ThreadPool.shutdown | Channel close error: {:?}", err);
         }
+        let deadline = Instant::now() + self.shutdown_timeout;
         let mut errors = vec![];
         let mut remaining_workers = self.send_exit_workers();
         log::trace!("ThreadPool.shutdown | Shutdown signal sent to {} workers", remaining_workers.len());
         while !remaining_workers.is_empty() {
             if let Some(worker) = remaining_workers.pop() {
-                log::debug!("ThreadPool.shutdown | Wait for worker {} of {}...", worker.id(), remaining_workers.len() + 1);
-                if let Err(err) = worker.join() {
-                    let err = error.pass(format!("{:?}", err));
-                    log::warn!("{}", err);
-                    errors.push(err);
+                while !worker.is_closed() && Instant::now() < deadline {
+                    std::thread::sleep(Duration::from_millis(1));
+                }
+                if worker.is_closed() {
+                    if let Err(err) = worker.join() {
+                        let err = error.pass(format!("{:?}", err));
+                        log::warn!("{}", err);
+                        errors.push(err);
+                    }
+                } else {
+                    log::warn!("ThreadPool.shutdown | Worker {} of {} is still busy", worker.id(), remaining_workers.len() + 1);
+                    errors.push(error.pass(format!("Worker {} did not finish before timeout", worker.id())));
                 }
             }
             if !self.workers.is_empty() {
@@ -168,8 +212,10 @@ impl ThreadPool {
     }
 }
 //
-//
 impl Drop for ThreadPool {
+    /// Calls [ThreadPool::shutdown], ignoring its result.
+    ///
+    /// Can block the dropping thread for up to `2 * shutdown_timeout` (30 sec by default).
     fn drop(&mut self) {
         let _ = self.shutdown();
     }

@@ -222,3 +222,34 @@ fn test_graceful_shutdown() {
     assert!(thread_pool.size() == 0, "{} \nWorkers leaked after shutdown", dbg);
     test_duration.exit();
 }
+/// Воспроизводит именно зависшую в работе задачу:
+/// shutdown() возвращается с Err за ~100 мс,
+/// задача затем отпускается, Drop не блокируется (тест завершается за 0.10 с).
+#[test]
+fn test_shutdown_timeout() {
+    DebugSession::new().filter(LogLevel::Debug).init().unwrap();
+    init_once();
+    init_each();
+    let dbg = Dbg::own("ThreadPool-test-shutdown-timeout");
+    log::debug!("\n{}", dbg);
+    let test_duration = TestDuration::new(&dbg, Duration::from_secs(10));
+    test_duration.run().unwrap();
+    let thread_pool = ThreadPool::new("test_shutdown_timeout", Some(2))
+        .with_shutdown_timeout(Duration::from_millis(100));
+    let (release, block) = std::sync::mpsc::channel::<()>();
+    let started = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let started_clone = started.clone();
+    let _ = thread_pool.spawn(move || {
+        started_clone.store(true, Ordering::Release);
+        let _ = block.recv();
+    });
+    while !started.load(Ordering::Acquire) {
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let time = Instant::now();
+    let result = thread_pool.shutdown();
+    let elapsed = time.elapsed();
+    assert!(result.is_err(), "shutdown must return Err on timeout");
+    assert!(elapsed < Duration::from_secs(2), "shutdown blocked too long: {elapsed:?}");
+    let _ = release.send(()); // отпускаем задачу, чтобы поток завершился до Drop
+}
