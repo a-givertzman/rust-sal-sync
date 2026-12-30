@@ -213,10 +213,10 @@ impl Services {
     ///
     /// Returns Service
     pub fn get(&self, name: &str) -> Option<Arc<dyn Service>> {
-        log::debug!("{}.get | Get Service '{name}' ...", self.dbg);
+        log::trace!("{}.get | Get Service '{name}' ...", self.dbg);
         match self.map.get(name) {
             Some(r) => {
-                log::debug!("{}.get | Get Service '{name}' - Ok", self.dbg);
+                log::trace!("{}.get | Get Service '{name}' - Ok", self.dbg);
                 Some(r.value().clone())
             }
             None => {
